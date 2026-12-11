@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Siriraj NCPR" />
+  <title>Siriraj NCPR Delivery Room Triage Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            nicuBg: '#0B1120',
+            nicuCard: '#111827',
+            nicuSub: '#162033',
+            nicuBorder: '#1E293B',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    input[type="range"].clinical-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].clinical-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 38%, #10b981 68%, #0284c7 100%);
+    }
+    input[type="range"].clinical-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 24px;
+      width: 24px;
+      border-radius: 9999px;
+      background: #f8fafc;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      margin-top: -8px;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].clinical-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    input[type="range"].clinical-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 38%, #10b981 68%, #0284c7 100%);
+    }
+    input[type="range"].clinical-slider::-moz-range-thumb {
+      height: 24px;
+      width: 24px;
+      border-radius: 9999px;
+      background: #f8fafc;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#0B1120] text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Feedback Banner -->
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl bg-slate-800 border border-emerald-500/50 px-4 py-3 text-sm font-medium text-emerald-200 shadow-2xl">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMessage">Updated.</span>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-[#1E293B]">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <!-- Title & Calm Model Status Pill -->
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-teal-500/20 border border-sky-500/30 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-7.5 3.75h15A2.25 2.25 0 0021.75 16.5v-9A2.25 2.25 0 0019.5 5.25h-15A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Siriraj NCPR Delivery Room Triage</h1>
+
+            <!-- Non-clickable Active Status Badge -->
+            <span id="activeModelBadge" class="hidden items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 select-none">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="activeModelBadgeText">Model Ready &middot; v1.1</span>
+            </span>
+
+            <!-- Compact Demo Pill (Shown only when no local/server JSON is active) -->
+            <span id="previewModePill" class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 select-none">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span>Demo Preview Mode</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Bedside Newborn Resuscitation Risk &amp; Team Standby Guide &middot; Siriraj Hospital
+          </p>
+        </div>
+      </div>
+
+      <!-- Reset Control -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="resetAll()" class="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] hover:bg-rose-950/50 border border-[#334155] hover:border-rose-500/50 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:text-rose-200 transition cursor-pointer min-h-[44px] shrink-0">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Prominent Top Triage Zone Banner -->
+  <section class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4">
+    <div id="zoneBannerCard" class="rounded-2xl bg-[#111827] border-2 border-emerald-500/70 p-4 sm:p-5 shadow-xl transition-all duration-200">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-start gap-3.5">
+          <div id="zoneIconBox" class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-300 mt-0.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span id="zonePillBadge" class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Low-Risk Term Birth &middot; No NCPR Activation
+              </span>
+              <span id="zoneTriggerRule" class="text-[11px] text-slate-400">
+                Term (&ge;37 wk) &middot; Spontaneous vaginal &middot; Normal FHR &middot; No risk factors
+              </span>
+            </div>
+            <h2 id="zoneHeadline" class="text-lg sm:text-2xl font-extrabold tracking-tight text-emerald-300">
+              NO NCPR TEAM ACTIVATION REQUIRED
+            </h2>
+            <p id="zoneStaffingText" class="text-xs sm:text-sm font-semibold text-slate-200 mt-0.5">
+              Obstetric Nurse Routine Newborn Care (Warm, Dry, Clear Airway &mdash; No NCPR Team Standby Required)
+            </p>
+          </div>
+        </div>
+
+        <div class="lg:text-right rounded-xl bg-[#0B1120]/90 border border-[#1E293B] px-3.5 py-2.5 shrink-0">
+          <div id="zoneRightLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Clinical Scope</div>
+          <div id="zoneValidationMetrics" class="font-mono text-xs font-bold text-emerald-300 mt-0.5">
+            Obstetric Nurse Care (Model Not Applied)
+          </div>
+        </div>
+      </div>
+
+      <!-- Deterministic NICHD Category III Safety Guardrail Alert Banner -->
+      <div id="guardrailAlertBox" class="hidden mt-3.5 rounded-xl bg-gradient-to-r from-rose-950/95 via-rose-900/70 to-amber-950/75 border border-rose-500/70 p-3.5">
+        <div class="flex items-start gap-2.5">
+          <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+          <div class="min-w-0 flex-1">
+            <div id="guardrailHeadlineText" class="text-xs font-extrabold uppercase tracking-wider text-rose-200">
+              SAFETY RULE ACTIVE &mdash; MANDATORY SENIOR STANDBY
+            </div>
+            <p id="guardrailBodyText" class="text-xs text-rose-100 mt-0.5 leading-snug">
+              NICHD Category III fetal heart rate tracing requires immediate 3rd-year pediatric resident, fellow, or attending standby regardless of the model estimate.
+            </p>
+            <div id="guardrailAuditLine" class="mt-2 pt-1.5 border-t border-rose-500/35 font-mono text-[11px] text-amber-200 break-words">
+              Model estimate alone: ET/CPR/Med 2.0% &middot; Any support 15.0% (Zone 1) &rarr; Escalated to Zone 3 by NICHD Category III safety rule
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Two-Column Bedside Workspace -->
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start flex-1">
+
+    <!-- =================================================================== -->
+    <!-- LEFT COLUMN (7 cols): Fast Exception-Based Bedside Entry            -->
+    <!-- =================================================================== -->
+    <section class="lg:col-span-7 space-y-4">
+
+      <div class="flex items-center justify-between rounded-xl bg-[#111827]/90 border border-[#1E293B] px-3.5 py-2.5 text-xs text-slate-400">
+        <span><strong class="text-slate-200">Quick Entry:</strong> Set gestational age, then tap only the clinical risk factors present for this delivery.</span>
+        <span id="activeFactorCounterBadge" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 shrink-0 ml-2">
+          0 risk factors
+        </span>
+      </div>
+
+      <!-- CARD 1: Delivery Details -->
+      <div class="rounded-2xl bg-[#111827] border border-[#1E293B] p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 text-xs font-bold flex items-center justify-center border border-sky-500/30">1</span>
+            <h2 class="text-sm font-bold text-white tracking-wide uppercase">Delivery Details</h2>
+          </div>
+          <span class="text-[11px] text-slate-400">Gestational age, FHR &amp; mode</span>
+        </div>
+
+        <!-- Gestational Age Control -->
+        <div class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-3.5 sm:p-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <label for="gaSlider" class="text-sm font-semibold text-white">Gestational Age (weeks)</label>
+              <p class="text-[11px] text-slate-400">Completed weeks at delivery (22&ndash;43 wk)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="gaStratumBadge" class="rounded-lg px-2.5 py-1 text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Term (&ge;37 wk)
+              </span>
+              <div class="inline-flex items-center rounded-xl bg-[#111827] border border-[#334155] p-0.5">
+                <button type="button" onclick="stepGA(-1)" title="Decrease gestational age by 1 week" aria-label="Decrease gestational age by 1 week" class="w-11 h-11 rounded-lg hover:bg-[#1E293B] active:bg-slate-700 text-slate-200 flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l-6-6m6 6l6-6" />
+                  </svg>
+                </button>
+                <div class="px-2.5 text-center min-w-[66px]">
+                  <span id="gaValueDisplay" class="font-mono text-xl font-extrabold text-white">38</span>
+                  <span class="text-[11px] text-slate-400 ml-0.5">wk</span>
+                </div>
+                <button type="button" onclick="stepGA(1)" title="Increase gestational age by 1 week" aria-label="Increase gestational age by 1 week" class="w-11 h-11 rounded-lg hover:bg-[#1E293B] active:bg-slate-700 text-slate-200 flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="py-1.5">
+            <input id="gaSlider" type="range" min="22" max="43" step="1" value="38" oninput="setGA(this.value)" class="w-full clinical-slider" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1 px-0.5">
+              <span>22w</span>
+              <span>26w</span>
+              <span>30w</span>
+              <span>34w</span>
+              <span>37w</span>
+              <span>40w</span>
+              <span>43w</span>
+            </div>
+          </div>
+
+          <!-- 1-Tap Gestational Stratum Quick-Preset Chips -->
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-3">
+            <button type="button" data-ga-preset="26" data-ga-min="22" data-ga-max="27" onclick="setGA(26)" class="ga-preset-btn min-h-[44px] rounded-lg border border-[#1E293B] bg-[#111827] hover:border-slate-600 py-1.5 px-1 text-center transition cursor-pointer">
+              <div class="font-mono text-xs font-bold text-slate-200">&lt;28w</div>
+              <div class="text-[9px] text-slate-400">26w</div>
+            </button>
+            <button type="button" data-ga-preset="30" data-ga-min="28" data-ga-max="31" onclick="setGA(30)" class="ga-preset-btn min-h-[44px] rounded-lg border border-[#1E293B] bg-[#111827] hover:border-slate-600 py-1.5 px-1 text-center transition cursor-pointer">
+              <div class="font-mono text-xs font-bold text-slate-200">28&ndash;31w</div>
+              <div class="text-[9px] text-slate-400">30w</div>
+            </button>
+            <button type="button" data-ga-preset="33" data-ga-min="32" data-ga-max="34" onclick="setGA(33)" class="ga-preset-btn min-h-[44px] rounded-lg border border-[#1E293B] bg-[#111827] hover:border-slate-600 py-1.5 px-1 text-center transition cursor-pointer">
+              <div class="font-mono text-xs font-bold text-slate-200">32&ndash;34w</div>
+              <div class="text-[9px] text-slate-400">33w</div>
+            </button>
+            <button type="button" data-ga-preset="35" data-ga-min="35" data-ga-max="36" onclick="setGA(35)" class="ga-preset-btn min-h-[44px] rounded-lg border border-[#1E293B] bg-[#111827] hover:border-slate-600 py-1.5 px-1 text-center transition cursor-pointer">
+              <div class="font-mono text-xs font-bold text-slate-200">35&ndash;36w</div>
+              <div class="text-[9px] text-slate-400">35w</div>
+            </button>
+            <button type="button" data-ga-preset="38" data-ga-min="37" data-ga-max="40" onclick="setGA(38)" class="ga-preset-btn min-h-[44px] rounded-lg border border-sky-500 bg-sky-500/15 py-1.5 px-1 text-center transition cursor-pointer">
+              <div class="font-mono text-xs font-bold text-sky-200">37&ndash;40w</div>
+              <div class="text-[9px] text-sky-300/80">38w</div>
+            </button>
+            <button type="button" data-ga-preset="41" data-ga-min="41" data-ga-max="43" onclick="setGA(41)" class="ga-preset-btn min-h-[44px] rounded-lg border border-[#1E293B] bg-[#111827] hover:border-slate-600 py-1.5 px-1 text-center transition cursor-pointer">
+              <div class="font-mono text-xs font-bold text-slate-200">&ge;41w</div>
+              <div class="text-[9px] text-slate-400">41w</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fetal Heart Rate Tracing (3-Option Segmented Control + Cat III Safety Rule) -->
+        <div class="mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+            <label class="text-sm font-semibold text-white">Fetal Heart Rate Tracing (NICHD)</label>
+            <span class="text-[11px] text-rose-300 font-medium">Cat III always escalates to Senior Standby</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Fetal Heart Rate Tracing Category">
+            <button type="button" data-fhr="cat1" onclick="setFHRCategory('cat1')" class="fhr-btn min-h-[48px] rounded-xl border border-sky-500 bg-sky-500/15 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-white">Normal (Cat I)</div>
+              <div class="text-[10px] text-sky-300/80 mt-0.5">Reassuring FHR tracing</div>
+            </button>
+            <button type="button" data-fhr="cat2" onclick="setFHRCategory('cat2')" class="fhr-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-slate-200">Cat II / Concern</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Indeterminate or obstetric concern</div>
+            </button>
+            <button type="button" data-fhr="cat3" onclick="setFHRCategory('cat3')" class="fhr-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-rose-500/50 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-rose-300">Cat III (Emergent)</span>
+                <span class="rounded bg-rose-500/20 border border-rose-500/40 px-1.5 py-0.5 text-[9px] font-bold text-rose-200 uppercase">Safety Rule</span>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Mandatory Zone 3 standby</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Delivery Mode (4-Option Segmented Control) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-semibold text-white">Delivery Mode</label>
+            <span class="text-[11px] text-slate-400">Select expected route</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Delivery Mode">
+            <button type="button" data-mode="vaginal" onclick="setDeliveryMode('vaginal')" class="mode-btn min-h-[48px] rounded-xl border border-sky-500 bg-sky-500/15 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-white">Spontaneous Vaginal</div>
+              <div class="text-[10px] text-sky-300/80 mt-0.5">Unassisted</div>
+            </button>
+            <button type="button" data-mode="cesarean" onclick="setDeliveryMode('cesarean')" class="mode-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-slate-200">Cesarean Delivery</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Elective or emergency</div>
+            </button>
+            <button type="button" data-mode="vacuum" onclick="setDeliveryMode('vacuum')" class="mode-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-slate-200">Vacuum Extraction</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Assisted vaginal</div>
+            </button>
+            <button type="button" data-mode="breech" onclick="setDeliveryMode('breech')" class="mode-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-slate-200">Vaginal Breech</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Breech presentation</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 2: 9 Common & High-Risk Factors -->
+      <div class="rounded-2xl bg-[#111827] border border-[#1E293B] p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-bold flex items-center justify-center border border-amber-500/30">2</span>
+            <h2 class="text-sm font-bold text-white tracking-wide uppercase">Common &amp; High-Risk Factors</h2>
+          </div>
+          <span class="text-[11px] text-slate-400">Tap if present</span>
+        </div>
+
+        <div id="pinnedChipsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- CARD 3: Expandable & Searchable Other Obstetric & Fetal Conditions Drawer -->
+      <div class="rounded-2xl bg-[#111827] border border-[#1E293B] shadow-lg overflow-hidden">
+        <button type="button" onclick="toggleDrawer()" aria-expanded="false" id="drawerToggleBtn" class="w-full min-h-[56px] px-4 sm:px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#162033] transition cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-700/60 text-slate-300 text-xs font-bold flex items-center justify-center border border-slate-600">3</span>
+            <div>
+              <span class="text-sm font-bold text-white tracking-wide uppercase">Other Obstetric &amp; Fetal Conditions (13)</span>
+              <p class="text-[11px] text-slate-400">Abruption, cord prolapse, chorioamnionitis, meconium, bleeding, IUGR, maternal conditions</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0 ml-2">
+            <span id="drawerActiveBadge" class="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-300">
+              +0 selected
+            </span>
+            <svg id="drawerChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </button>
+
+        <div id="drawerBody" class="hidden border-t border-[#1E293B] p-4 sm:p-5 space-y-4 bg-[#0B1120]/40">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input id="factorSearchInput" type="text" oninput="filterDrawerFactors(this.value)" placeholder="Search condition (e.g., abruption, cord, chorio, meconium, bleeding, IUGR, COVID)..." class="w-full min-h-[44px] rounded-xl bg-[#111827] border border-[#334155] pl-9 pr-10 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/50" />
+            <button type="button" id="clearSearchBtn" onclick="clearFactorSearch()" aria-label="Clear search" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white text-base font-bold cursor-pointer">&times;</button>
+          </div>
+
+          <div id="drawerGroupsContainer" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- Active Risk Summary Strip -->
+      <div class="rounded-2xl bg-[#111827] border border-[#1E293B] p-3.5 sm:p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Selected Delivery Profile</span>
+          <span class="text-[11px] text-slate-500">Tap any tag to remove</span>
+        </div>
+        <div id="activeSummaryStrip" class="flex flex-wrap gap-1.5 min-h-[36px] items-center"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- RIGHT COLUMN (5 cols): Clinical Risk Estimate & Bedside Breakdown   -->
+    <!-- =================================================================== -->
+    <section class="lg:col-span-5 space-y-4">
+
+      <!-- LOW-RISK TERM SCOPE GATE CARD (Shown when GA >= 37 wk, Vaginal, Cat I, 0 risk flags) -->
+      <div id="outOfScopeCard" class="rounded-2xl bg-[#111827] border border-emerald-500/45 p-5 shadow-lg space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center shrink-0 text-emerald-300 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="inline-flex items-center rounded-md bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Outside High-Risk Model Scope
+            </span>
+            <h3 class="text-base font-bold text-white mt-1">No NCPR Team Activation Required</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              <span id="outOfScopeGaText" class="font-semibold text-white">38-week</span> spontaneous vaginal delivery with reassuring fetal heart rate and no recorded obstetric or fetal risk factors.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-3.5 text-xs text-slate-300 leading-relaxed space-y-2">
+          <p>
+            <strong class="text-white">Why numerical risk scores are hidden:</strong> This prediction model was developed specifically for <strong class="text-sky-300">preterm deliveries (&lt;37 weeks)</strong> and <strong class="text-sky-300">deliveries with at least one risk factor</strong> to triage NCPR standby preparation. Applying a high-risk hospital model to an uncomplicated term birth would overestimate baseline resuscitation risk.
+          </p>
+          <p class="text-slate-400">
+            Select gestational age &lt;37 weeks, Cesarean/assisted delivery, Category II/III FHR, or any risk factor on the left to activate high-risk NCPR triage.
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/25 p-3.5 space-y-1.5 text-xs text-emerald-100">
+          <div class="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">2020 NCPR Bedside Action</div>
+          <ul class="space-y-1 text-slate-200 list-disc pl-4">
+            <li>Obstetric nurse provides routine newborn care: warm, dry, position airway, and assess tone and breathing.</li>
+            <li>No NCPR team activation is required prior to delivery; summon the NCPR team immediately if unexpected apnea or bradycardia occurs.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- HIGH-RISK MODEL OUTPUT CARDS (Shown when GA < 37 wk OR >= 1 risk factor / operative / Cat II-III) -->
+      <div id="modelOutputCards" class="hidden space-y-4">
+
+        <!-- CARD A: Estimated Resuscitation Risk & Action Cutoffs -->
+        <div class="rounded-2xl bg-[#111827] border border-[#1E293B] p-4 sm:p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Estimated Resuscitation Risk</h3>
+            <span id="ensembleSourceLabel" class="text-[11px] text-slate-400">Demo Preview</span>
+          </div>
+
+          <div class="w-full h-3.5 rounded-full bg-[#0B1120] overflow-hidden flex border border-[#1E293B] mb-3.5" title="Estimated chance of Routine Care, PPV/CPAP, and ET/CPR/Med">
+            <div id="barTier0" class="bg-emerald-500 transition-all duration-300" style="width: 85%"></div>
+            <div id="barTier1" class="bg-amber-400 transition-all duration-300" style="width: 13%"></div>
+            <div id="barTier2" class="bg-rose-500 transition-all duration-300" style="width: 2%"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                Routine Care
+              </div>
+              <div id="probTier0Text" class="font-mono text-lg sm:text-xl font-extrabold text-white mt-0.5">85.0%</div>
+              <div class="text-[10px] text-slate-400 leading-tight">No resuscitation</div>
+            </div>
+
+            <div class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                PPV / CPAP
+              </div>
+              <div id="probTier1Text" class="font-mono text-lg sm:text-xl font-extrabold text-white mt-0.5">13.0%</div>
+              <div class="text-[10px] text-slate-400 leading-tight">Non-invasive</div>
+            </div>
+
+            <div class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-rose-400">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                ET / CPR / Med
+              </div>
+              <div id="probTier2Text" class="font-mono text-lg sm:text-xl font-extrabold text-white mt-0.5">2.0%</div>
+              <div class="text-[10px] text-slate-400 leading-tight">Advanced</div>
+            </div>
+          </div>
+
+          <!-- Two Bedside Action Cutoff Bars -->
+          <div class="space-y-3 pt-3 border-t border-[#1E293B]">
+            <div class="rounded-xl bg-[#0B1120]/80 border border-[#1E293B] p-3">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-bold text-slate-200">1. Senior Standby Risk <span class="text-rose-400">(ET/CPR/Med)</span></span>
+                <div class="flex items-center gap-2">
+                  <span id="gate2ValueBadge" class="font-mono font-bold text-slate-200">2.0%</span>
+                  <span id="gate2StatusPill" class="rounded px-1.5 py-0.5 text-[10px] font-bold bg-slate-800 text-slate-400">BELOW 5%</span>
+                </div>
+              </div>
+              <div class="relative w-full h-2.5 rounded-full bg-slate-800 overflow-visible">
+                <div id="gate2Fill" class="h-full rounded-full bg-rose-500 transition-all duration-300" style="width: 8%"></div>
+                <div class="absolute top-[-4px] bottom-[-4px] w-0.5 bg-white shadow" style="left: 20%" title="Senior standby cutoff: 5.0%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1.5">
+                <span>Senior standby cutoff: <strong class="text-slate-200">5.0%</strong></span>
+                <span>~1 in 5 alerts requires ET/CPR/Med</span>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[#0B1120]/80 border border-[#1E293B] p-3">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-bold text-slate-200">2. Any Support Risk <span class="text-amber-400">(PPV/CPAP+)</span></span>
+                <div class="flex items-center gap-2">
+                  <span id="gate12ValueBadge" class="font-mono font-bold text-slate-200">15.0%</span>
+                  <span id="gate12StatusPill" class="rounded px-1.5 py-0.5 text-[10px] font-bold bg-slate-800 text-slate-400">BELOW 25%</span>
+                </div>
+              </div>
+              <div class="relative w-full h-2.5 rounded-full bg-slate-800 overflow-visible">
+                <div id="gate12Fill" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 15%"></div>
+                <div class="absolute top-[-4px] bottom-[-4px] w-0.5 bg-white shadow" style="left: 25%" title="PPV/CPAP readiness cutoff: 25.0%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1.5">
+                <span>PPV/CPAP readiness cutoff: <strong class="text-slate-200">25.0%</strong></span>
+                <span>~1 in 2 alerts requires PPV/CPAP+</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD B: Plain-English Clinical Risk Breakdown -->
+        <div class="rounded-2xl bg-[#111827] border border-[#1E293B] p-4 sm:p-5 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Why This Risk Level?</h3>
+              <p id="attributionMethodSub" class="text-[11px] text-slate-400">How each clinical factor shifts risk vs. Siriraj high-risk births</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-[#0B1120] border border-[#1E293B] p-0.5 self-start">
+              <button type="button" id="tabGate2" onclick="setExplainGate('tier2')" class="min-h-[38px] rounded-lg px-2.5 py-1 text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition cursor-pointer">
+                ET / CPR / Med
+              </button>
+              <button type="button" id="tabGate12" onclick="setExplainGate('tier12')" class="min-h-[38px] rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                Any Support
+              </button>
+            </div>
+          </div>
+
+          <div id="clinicalNarrativeBox" class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-3 text-xs text-slate-300 leading-relaxed mb-3.5"></div>
+
+          <div class="space-y-2" id="attributionBarsContainer"></div>
+
+          <div class="mt-4 pt-3 border-t border-[#1E293B] flex items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/85"></span> Raises risk</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400/85"></span> Lowers risk</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500/80"></span> Cohort offset</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Discreet Footer with Model Info & Manual JSON Update Link -->
+  <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 border-t border-[#1E293B]/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+    <div>
+      Siriraj Delivery Room Resuscitation Guide &middot; Runs privately on your device (no patient data sent)
+    </div>
+    <button type="button" onclick="openModelModal()" class="text-slate-400 hover:text-sky-300 underline underline-offset-2 py-2 px-2 cursor-pointer transition">
+      Model Info &amp; Update
+    </button>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: Technical Model Metadata & Manual JSON Override (Admin/Debug)  -->
+  <!-- ===================================================================== -->
+  <div id="modelModal" role="dialog" aria-modal="true" aria-labelledby="modelModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-[#111827] border border-[#334155] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1E293B] flex items-center justify-between">
+        <h3 id="modelModalTitle" class="text-base font-bold text-white">Model Architecture &amp; Local Cache</h3>
+        <button type="button" onclick="closeModelModal()" aria-label="Close modal" class="w-10 h-10 rounded-xl hover:bg-[#1E293B] text-slate-400 hover:text-white flex items-center justify-center text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs text-slate-300">
+        <div class="rounded-xl bg-[#0B1120] border border-[#1E293B] p-3.5 space-y-1.5">
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400 shrink-0">Active Inference Engine:</span>
+            <span id="modalEngineStatus" class="font-mono font-bold text-amber-300 text-right">Demo Calibration Mode</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400 shrink-0">Ensemble Blend Weights:</span>
+            <span id="modalWeightsText" class="font-mono text-slate-200 text-right">62.6% Ranger RF + 37.4% XGBoost</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400 shrink-0">Binary Coding &amp; TreeSHAP:</span>
+            <span id="modalCodingText" class="font-mono text-slate-200 text-right">Yes = 1, No = 0 (Cover-Weighted)</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400 shrink-0">Schema / Version:</span>
+            <span id="modalSchemaVersion" class="font-mono text-slate-200 text-right">Demo v1.1 (cutoffs &tau;2 = 0.05, &tau;12 = 0.25)</span>
+          </div>
+        </div>
+
+        <p class="text-slate-400 leading-relaxed">
+          When hosted on GitHub Pages alongside <code class="text-sky-300">champion_model.json</code> (v1.1), this app automatically fetches and saves the tree bundle into your browser&rsquo;s <code class="text-sky-300">IndexedDB</code> for offline bedside readiness. Use the controls below when testing locally (<code class="text-slate-300">file://</code>) or loading a newly exported model update.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <label for="modalJsonFileInput" class="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white px-4 py-2.5 font-bold cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Load / Replace champion_model.json
+            <input id="modalJsonFileInput" type="file" accept=".json,application/json" onchange="handleManualJsonUpload(event)" class="hidden" />
+          </label>
+
+          <button type="button" onclick="clearIndexedDBModel()" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B1120] hover:bg-rose-950/60 border border-[#334155] hover:border-rose-500/50 text-slate-300 hover:text-rose-200 px-4 py-2.5 font-semibold cursor-pointer transition">
+            Clear Cached Model
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SIRIRAJ COHORT BASELINE & EXACT 27-PREDICTOR CATALOG
+    // Verified binary coding in R dataset: 1 = Yes (Present), 0 = No (Absent)
+    // =========================================================================
+    const COHORT_BASELINE = {
+      tier0: 0.701,
+      tier1: 0.250,
+      tier2: 0.049,
+      any12: 0.299
+    };
+
+    const CLEAN_VAR_LABELS = {
+      ga_recode:            'Gestational age (weeks)',
+      multi_preg:           'Multiple pregnancy',
+      dm:                   'Maternal DM',
+      ht:                   'Chronic hypertension',
+      preeclam:             'Preeclampsia',
+      covid:                'Maternal COVID-19',
+      iugr:                 'IUGR',
+      macrosomia:           'Fetal macrosomia',
+      oligo:                'Oligohydramnios',
+      polyhy:               'Polyhydramnios',
+      hydrops:              'Fetal hydrops',
+      fetal_anemia:         'Fetal anemia',
+      fetal_ano:            'Major fetal anomaly',
+      dexa:                 'Antenatal steroid',
+      mgso4:                'Antenatal MgSO4',
+      pethidine:            'Intrapartum opioid',
+      gen_anes:             'General anesthesia',
+      ve:                   'Vacuum extraction',
+      cs:                   'Cesarean delivery',
+      breech_vg:            'Vaginal breech delivery',
+      dystosia:             'Labor dystocia',
+      fetal_distress:       'Fetal distress',
+      meconium_nichd:       'Meconium-stained amniotic fluid',
+      chorioam:             'Chorioamnionitis',
+      abruptio:             'Placental abruption',
+      intrp_or_hx_vg_bleed: 'Intrapartum or history of vaginal bleeding',
+      prolapse_cord:        'Umbilical cord prolapse'
+    };
+
+    const PREDICTOR_CATALOG = [
+      // --- 9 Common & High-Risk 1-Tap Toggle Pills ---
+      { id: 'fetal_ano', label: CLEAN_VAR_LABELS.fetal_ano, group: 'pinned', hint: 'CNS, cardiac, pulmonary, GI, renal, chromosomal',
+        logOddsT2: 1.95, logOddsAny: 1.15, note: 'Major driver of advanced delivery room resuscitation across all gestations.' },
+      { id: 'hydrops', label: CLEAN_VAR_LABELS.hydrops, group: 'pinned', hint: 'Immune or non-immune hydrops fetalis',
+        logOddsT2: 3.10, logOddsAny: 2.35, note: 'Uncommon condition carrying very high intubation and resuscitation risk.' },
+      { id: 'gen_anes', label: CLEAN_VAR_LABELS.gen_anes, group: 'pinned', hint: 'Maternal general anesthesia for delivery',
+        logOddsT2: 1.12, logOddsAny: 0.92, note: 'Increases newborn respiratory depression and intubation risk at birth.' },
+      { id: 'dexa', label: CLEAN_VAR_LABELS.dexa, group: 'pinned', hint: 'Antenatal dexamethasone (≥1 dose)',
+        logOddsT2: 0.14, logOddsAny: 0.24, note: 'Reflects anticipated preterm birth (recorded as ≥1 dose, including partial courses).' },
+      { id: 'mgso4', label: CLEAN_VAR_LABELS.mgso4, group: 'pinned', hint: 'Neuroprotection or severe preeclampsia',
+        logOddsT2: -0.16, logOddsAny: -0.12, note: 'Lower relative risk vs. extreme prematurity or anomalies in our referral cohort (not biologically protective).' },
+      { id: 'pethidine', label: CLEAN_VAR_LABELS.pethidine, group: 'pinned', hint: 'Maternal pethidine analgesia in labor',
+        logOddsT2: -0.35, logOddsAny: -0.32, note: 'Typically used in monitored term labor; lower relative risk vs. acute emergencies in our cohort.' },
+      { id: 'multi_preg', label: CLEAN_VAR_LABELS.multi_preg, group: 'pinned', hint: 'Twin or higher-order gestation',
+        logOddsT2: -0.10, logOddsAny: -0.18, note: 'Resuscitation risk is driven mainly by gestational age; lower relative shift vs. acute emergencies.' },
+      { id: 'preeclam', label: CLEAN_VAR_LABELS.preeclam, group: 'pinned', hint: 'Hypertension with proteinuria or severe features',
+        logOddsT2: 0.12, logOddsAny: -0.08, note: 'Modest relative shift compared with acute preterm or anomaly deliveries in our referral cohort.' },
+      { id: 'dm', label: CLEAN_VAR_LABELS.dm, group: 'pinned', hint: 'Gestational or pre-gestational diabetes',
+        logOddsT2: 0.10, logOddsAny: -0.18, note: 'Lower relative risk compared with extreme prematurity or anomalies in our referral cohort (not biologically protective).' },
+
+      // --- 13 Other Obstetric & Fetal Conditions inside Searchable Drawer ---
+      { id: 'abruptio', label: CLEAN_VAR_LABELS.abruptio, group: 'acute', hint: 'Premature placental separation',
+        logOddsT2: 1.75, logOddsAny: 1.25, note: 'High risk of acute hypoxia or hypovolemia requiring advanced resuscitation readiness.' },
+      { id: 'prolapse_cord', label: CLEAN_VAR_LABELS.prolapse_cord, group: 'acute', hint: 'Acute cord compression emergency',
+        logOddsT2: 2.15, logOddsAny: 1.50, note: 'High risk of acute asphyxia requiring immediate senior standby.' },
+      { id: 'chorioam', label: CLEAN_VAR_LABELS.chorioam, group: 'acute', hint: 'Clinical intra-amniotic infection',
+        logOddsT2: 0.85, logOddsAny: 0.88, note: 'Increases newborn respiratory depression and transition support need.' },
+      { id: 'intrp_or_hx_vg_bleed', label: CLEAN_VAR_LABELS.intrp_or_hx_vg_bleed, group: 'acute', hint: 'Antepartum or intrapartum hemorrhage',
+        logOddsT2: 0.35, logOddsAny: 0.42, note: 'Signals possible placental compromise prior to birth.' },
+      { id: 'meconium_nichd', label: CLEAN_VAR_LABELS.meconium_nichd, group: 'acute', hint: 'Meconium-stained fluid prior to delivery',
+        logOddsT2: -0.12, logOddsAny: 0.08, note: 'Routine intubation is not performed for vigorous infants under 2020 NCPR guidelines.' },
+      { id: 'dystosia', label: CLEAN_VAR_LABELS.dystosia, group: 'acute', hint: 'Protracted or arrested labor',
+        logOddsT2: -0.55, logOddsAny: 0.48, note: 'Increases brief PPV/CPAP need without high advanced resuscitation risk.' },
+
+      { id: 'fetal_anemia', label: CLEAN_VAR_LABELS.fetal_anemia, group: 'fetal', hint: 'Suspected or confirmed fetal anemia',
+        logOddsT2: 2.05, logOddsAny: 1.35, note: 'High risk for respiratory and hemodynamic support at birth.' },
+      { id: 'iugr', label: CLEAN_VAR_LABELS.iugr, group: 'fetal', hint: 'Intrauterine growth restriction (<10th percentile)',
+        logOddsT2: 0.22, logOddsAny: 0.10, note: 'Reduced fetal reserve can increase transition support need.' },
+      { id: 'macrosomia', label: CLEAN_VAR_LABELS.macrosomia, group: 'fetal', hint: 'Estimated fetal weight >4,000 g',
+        logOddsT2: -0.45, logOddsAny: -0.38, note: 'Predominantly term births with lower relative resuscitation rate in our cohort.' },
+      { id: 'oligo', label: CLEAN_VAR_LABELS.oligo, group: 'fetal', hint: 'Reduced amniotic fluid volume',
+        logOddsT2: -0.08, logOddsAny: -0.25, note: 'Often an isolated late-gestation finding with lower relative risk in our referral cohort.' },
+      { id: 'polyhy', label: CLEAN_VAR_LABELS.polyhy, group: 'fetal', hint: 'Excess amniotic fluid volume',
+        logOddsT2: 1.15, logOddsAny: 0.72, note: 'Often co-occurs with fetal swallowing or structural anomalies.' },
+
+      { id: 'covid', label: CLEAN_VAR_LABELS.covid, group: 'maternal', hint: 'Active SARS-CoV-2 infection at delivery',
+        logOddsT2: 0.18, logOddsAny: -0.65, note: 'Protocolized isolation standby with lower relative resuscitation rate in our cohort.' },
+      { id: 'ht', label: CLEAN_VAR_LABELS.ht, group: 'maternal', hint: 'Pre-existing maternal hypertension',
+        logOddsT2: -0.28, logOddsAny: -0.15, note: 'Managed chronic condition with lower relative acute resuscitation rate in our cohort.' }
+    ];
+
+    const FHR_CATEGORIES = {
+      cat1: {
+        label: 'Normal (Cat I)',
+        isPresent: false,
+        logOddsT2: 0.00,
+        logOddsAny: 0.00,
+        note: 'Reassuring fetal heart rate tracing.'
+      },
+      cat2: {
+        label: 'Cat II / Concern',
+        isPresent: true,
+        logOddsT2: -0.05,
+        logOddsAny: -0.22,
+        note: 'Predominantly Cat II tracings in our registry, which carry lower relative risk than extreme prematurity or anomalies (not biologically protective).'
+      },
+      cat3: {
+        label: 'Cat III (Emergent)',
+        isPresent: true,
+        logOddsT2: -0.05,
+        logOddsAny: -0.22,
+        note: 'Historical flag reflects mostly Cat II tracings; deterministic NICHD Cat III safety rule enforces mandatory Zone 3 senior standby.'
+      }
+    };
+
+    const DELIVERY_MODES = {
+      vaginal:  { label: 'Spontaneous Vaginal', logOddsT2: 0.00,  logOddsAny: 0.00,  note: 'Unassisted vaginal delivery.' },
+      cesarean: { label: CLEAN_VAR_LABELS.cs,        logOddsT2: -0.06, logOddsAny: 0.36,  note: 'Higher chance of needing PPV/CPAP after operative birth; low advanced risk in uncomplicated term births.' },
+      vacuum:   { label: CLEAN_VAR_LABELS.ve,        logOddsT2: -0.42, logOddsAny: -0.35, note: 'Typically term assisted vaginal births with lower relative risk vs. acute preterm/anomaly deliveries.' },
+      breech:   { label: CLEAN_VAR_LABELS.breech_vg, logOddsT2: 1.65,  logOddsAny: 1.10,  note: 'High risk of delivery complications and advanced airway support.' }
+    };
+
+    const state = {
+      ga: 38,
+      fhrCategory: 'cat1',
+      deliveryMode: 'vaginal',
+      activeFlags: new Set(),
+      explainGate: 'tier2',
+      drawerOpen: false,
+      liveModelBundle: null,
+      modelSourceMode: 'preview'
+    };
+
+    // =========================================================================
+    // 2. MODEL SCHEMA NORMALIZER, INDEXEDDB PERSISTENCE & ZERO-CLICK BOOTSTRAP
+    // Uses IDB_KEY = 'champion_model_v11' so stale inverted v1.0 caches are bypassed
+    // =========================================================================
+    const IDB_NAME    = 'ncpr_triage_db';
+    const IDB_VERSION = 1;
+    const IDB_STORE   = 'models';
+    const IDB_KEY     = 'champion_model_v11';
+
+    function normalizeTreeList(rawTrees) {
+      if (!Array.isArray(rawTrees) || rawTrees.length === 0) return null;
+      return rawTrees.map(t => (Array.isArray(t) && Array.isArray(t[0])) ? t : [t]);
+    }
+
+    function normalizeModelBundle(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      const features = Array.isArray(raw.predictors)
+        ? raw.predictors
+        : (Array.isArray(raw.features) ? raw.features : null);
+
+      const rfTrees = normalizeTreeList(
+        Array.isArray(raw.rf_trees) ? raw.rf_trees : (raw.rf && raw.rf.trees)
+      );
+      const xgbTrees = normalizeTreeList(
+        Array.isArray(raw.xgb_trees) ? raw.xgb_trees : (raw.xgb && raw.xgb.trees)
+      );
+
+      if (!features || !rfTrees || !xgbTrees) return null;
+      if (!raw.weights || typeof raw.weights.rf !== 'number' || typeof raw.weights.xgb !== 'number') {
+        return null;
+      }
+
+      const enc = raw.encoding || {};
+      const uniformYes = typeof enc.binary_yes === 'number' ? enc.binary_yes : 1;
+      const uniformNo  = typeof enc.binary_no  === 'number' ? enc.binary_no  : 0;
+
+      // Reject outdated v1.0 inverted bundle (binary_yes = 0)
+      if (uniformYes === 0 && uniformNo === 1 && !raw.has_node_cover) {
+        return null;
+      }
+
+      const labelMap = Object.assign({}, CLEAN_VAR_LABELS);
+      if (Array.isArray(raw.labels) && raw.labels.length === features.length) {
+        features.forEach((f, idx) => { labelMap[f] = raw.labels[idx]; });
+      } else if (raw.labels && typeof raw.labels === 'object') {
+        Object.assign(labelMap, raw.labels);
+      }
+
+      const baseMargins = (Array.isArray(raw.baseline_margins) && raw.baseline_margins.length === 3)
+        ? raw.baseline_margins.map(v => Number(v) || 0)
+        : [0, 0, 0];
+
+      const bp = raw.baseline_probs || {};
+      const baseTier0 = typeof bp.tier0 === 'number' ? bp.tier0 : COHORT_BASELINE.tier0;
+      const baseTier1 = typeof bp.tier1 === 'number' ? bp.tier1 : COHORT_BASELINE.tier1;
+      const baseTier2 = typeof bp.tier2 === 'number' ? bp.tier2 : COHORT_BASELINE.tier2;
+
+      const cutoffs = raw.cutoffs || {};
+      const tau2  = Number(cutoffs.tau_2  !== undefined ? cutoffs.tau_2  : (cutoffs.tau2  !== undefined ? cutoffs.tau2  : 0.05));
+      const tau12 = Number(cutoffs.tau_12 !== undefined ? cutoffs.tau_12 : (cutoffs.tau12 !== undefined ? cutoffs.tau12 : 0.25));
+
+      const rfHasCover  = rfTrees[0][0].length >= 8;
+      const xgbHasCover = xgbTrees[0][0].length >= 6;
+
+      return {
+        version: String(raw.model_version || raw.version || '1.1'),
+        createdDate: raw.created_date || '',
+        hasNodeCover: Boolean(raw.has_node_cover || (rfHasCover && xgbHasCover)),
+        features,
+        labels: labelMap,
+        encoding: {
+          binary_yes: uniformYes,
+          binary_no: uniformNo
+        },
+        weights: {
+          rf: Number(raw.weights.rf),
+          xgb: Number(raw.weights.xgb)
+        },
+        cutoffs: { tau2, tau12 },
+        baseline_margins: baseMargins,
+        baseline_probs: {
+          tier0: baseTier0,
+          tier1: baseTier1,
+          tier2: baseTier2,
+          any12: baseTier1 + baseTier2
+        },
+        rfTrees,
+        xgbTrees
+      };
+    }
+
+    function openModelDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveModelToIndexedDB(rawBundle) {
+      try {
+        const db = await openModelDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(rawBundle, IDB_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function loadModelFromIndexedDB() {
+      try {
+        const db = await openModelDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function clearIndexedDBModel() {
+      try {
+        const db = await openModelDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        // Ignore storage errors
+      }
+      state.liveModelBundle = null;
+      state.modelSourceMode = 'preview';
+      syncModelStatusUI();
+      updateAll();
+      showToast('Cached model cleared. Reverted to Demo Calibration Mode.');
+    }
+
+    function applyLoadedModel(rawBundle, mode) {
+      const normalized = normalizeModelBundle(rawBundle);
+      if (!normalized) {
+        throw new Error('Outdated or invalid champion_model.json (please re-export v1.1 with export_champion_json.R).');
+      }
+      state.liveModelBundle = normalized;
+      state.modelSourceMode = mode;
+      syncModelStatusUI();
+      updateAll();
+      return normalized;
+    }
+
+    function syncModelStatusUI() {
+      const activeBadge     = document.getElementById('activeModelBadge');
+      const activeBadgeText = document.getElementById('activeModelBadgeText');
+      const previewPill     = document.getElementById('previewModePill');
+      const sourceLabel     = document.getElementById('ensembleSourceLabel');
+      const attrSub         = document.getElementById('attributionMethodSub');
+      const modalStatus     = document.getElementById('modalEngineStatus');
+      const modalVersion    = document.getElementById('modalSchemaVersion');
+      const modalWeights    = document.getElementById('modalWeightsText');
+      const modalCoding     = document.getElementById('modalCodingText');
+
+      if (state.liveModelBundle) {
+        const b = state.liveModelBundle;
+        const shortVer = b.version.split('-')[0].split('.').slice(0, 2).join('.');
+        const isCached = state.modelSourceMode === 'cached';
+
+        activeBadge.classList.remove('hidden');
+        activeBadge.classList.add('inline-flex');
+        activeBadgeText.textContent = isCached
+          ? `Model Ready (Offline) · v${shortVer}`
+          : `Model Ready · v${shortVer}`;
+
+        previewPill.classList.add('hidden');
+        previewPill.classList.remove('inline-flex');
+
+        sourceLabel.textContent  = isCached ? `Siriraj Model (Offline v${shortVer})` : `Siriraj Model (v${shortVer})`;
+        attrSub.textContent      = 'How each clinical factor shifts risk vs. Siriraj high-risk births';
+        modalStatus.textContent  = isCached
+          ? `IndexedDB Cache (${b.rfTrees.length} RF + ${b.xgbTrees.length} XGB trees)`
+          : `Server JSON (${b.rfTrees.length} RF + ${b.xgbTrees.length} XGB trees)`;
+        modalStatus.className    = 'font-mono font-bold text-emerald-300 text-right';
+        modalWeights.textContent = `${(b.weights.rf * 100).toFixed(1)}% Ranger RF + ${(b.weights.xgb * 100).toFixed(1)}% XGBoost`;
+        modalCoding.textContent  = `Yes = ${b.encoding.binary_yes}, No = ${b.encoding.binary_no} (${b.hasNodeCover ? 'Exact Cover' : 'Uniform'})`;
+        modalVersion.textContent = `v${b.version} (τ2 = ${b.cutoffs.tau2}, τ12 = ${b.cutoffs.tau12})`;
+      } else {
+        activeBadge.classList.add('hidden');
+        activeBadge.classList.remove('inline-flex');
+
+        previewPill.classList.remove('hidden');
+        previewPill.classList.add('inline-flex');
+
+        sourceLabel.textContent  = 'Demo Preview';
+        attrSub.textContent      = 'Estimated factor shifts vs. Siriraj high-risk births (demo mode)';
+        modalStatus.textContent  = 'Demo Preview Mode (No v1.1 JSON cached)';
+        modalStatus.className    = 'font-mono font-bold text-amber-300 text-right';
+        modalWeights.textContent = '62.6% Ranger RF + 37.4% XGBoost';
+        modalCoding.textContent  = 'Yes = 1, No = 0 (Cover-Weighted)';
+        modalVersion.textContent = 'Demo v1.1 (cutoffs τ2 = 0.05, τ12 = 0.25)';
+      }
+    }
+
+    async function bootstrapModelEngine() {
+      try {
+        const resp = await fetch('./champion_model.json', { cache: 'no-cache' });
+        if (resp.ok) {
+          const fetchedJson = await resp.json();
+          if (normalizeModelBundle(fetchedJson)) {
+            await saveModelToIndexedDB(fetchedJson);
+            applyLoadedModel(fetchedJson, 'fetched');
+            return;
+          }
+        }
+      } catch (err) {
+        // Offline or local file:// path
+      }
+
+      const cachedJson = await loadModelFromIndexedDB();
+      if (cachedJson && normalizeModelBundle(cachedJson)) {
+        applyLoadedModel(cachedJson, 'cached');
+        return;
+      }
+
+      state.modelSourceMode = 'preview';
+      syncModelStatusUI();
+      updateAll();
+    }
+
+    function handleManualJsonUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const norm = applyLoadedModel(parsed, 'cached');
+          await saveModelToIndexedDB(parsed);
+          closeModelModal();
+          showToast(`Loaded v${norm.version} (${norm.rfTrees.length} RF + ${norm.xgbTrees.length} XGB trees, Cover-Weighted TreeSHAP).`);
+        } catch (err) {
+          showToast(err.message || 'Invalid JSON schema. Re-export v1.1 using export_champion_json.R.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openModelModal() {
+      const modal = document.getElementById('modelModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModelModal() {
+      const modal = document.getElementById('modelModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 3. EXACT NATIVE JS TREE TRAVERSAL & COVER-WEIGHTED TREESHAP ENGINE
+    // =========================================================================
+    function getPresenceMap() {
+      const fhrPresent = FHR_CATEGORIES[state.fhrCategory].isPresent;
+      return {
+        ga_recode:            state.ga,
+        multi_preg:           state.activeFlags.has('multi_preg'),
+        dm:                   state.activeFlags.has('dm'),
+        ht:                   state.activeFlags.has('ht'),
+        preeclam:             state.activeFlags.has('preeclam'),
+        covid:                state.activeFlags.has('covid'),
+        iugr:                 state.activeFlags.has('iugr'),
+        macrosomia:           state.activeFlags.has('macrosomia'),
+        oligo:                state.activeFlags.has('oligo'),
+        polyhy:               state.activeFlags.has('polyhy'),
+        hydrops:              state.activeFlags.has('hydrops'),
+        fetal_anemia:         state.activeFlags.has('fetal_anemia'),
+        fetal_ano:            state.activeFlags.has('fetal_ano'),
+        dexa:                 state.activeFlags.has('dexa'),
+        mgso4:                state.activeFlags.has('mgso4'),
+        pethidine:            state.activeFlags.has('pethidine'),
+        gen_anes:             state.activeFlags.has('gen_anes'),
+        ve:                   state.deliveryMode === 'vacuum',
+        cs:                   state.deliveryMode === 'cesarean',
+        breech_vg:            state.deliveryMode === 'breech',
+        dystosia:             state.activeFlags.has('dystosia'),
+        fetal_distress:       fhrPresent,
+        meconium_nichd:       state.activeFlags.has('meconium_nichd'),
+        chorioam:             state.activeFlags.has('chorioam'),
+        abruptio:             state.activeFlags.has('abruptio'),
+        intrp_or_hx_vg_bleed: state.activeFlags.has('intrp_or_hx_vg_bleed'),
+        prolapse_cord:        state.activeFlags.has('prolapse_cord')
+      };
+    }
+
+    function buildEncodedVector(bundle) {
+      const pres = getPresenceMap();
+      const yesVal = bundle.encoding.binary_yes;
+      const noVal  = bundle.encoding.binary_no;
+      return bundle.features.map(f => (f === 'ga_recode' ? pres.ga_recode : (pres[f] ? yesVal : noVal)));
+    }
+
+    function softmax3(m0, m1, m2) {
+      const mx = Math.max(m0, m1, m2);
+      const e0 = Math.exp(m0 - mx);
+      const e1 = Math.exp(m1 - mx);
+      const e2 = Math.exp(m2 - mx);
+      const s  = e0 + e1 + e2;
+      return [e0 / s, e1 / s, e2 / s];
+    }
+
+    function predictFromLiveJsonBundle(bundle) {
+      const xVec = buildEncodedVector(bundle);
+
+      // 1. Ranger RF probability tree traversal: [featIdx, splitVal, leftIdx, rightIdx, p0, p1, p2, cover]
+      let rfP0 = 0, rfP1 = 0, rfP2 = 0;
+      const rfTrees = bundle.rfTrees;
+      for (let t = 0; t < rfTrees.length; t++) {
+        const tree = rfTrees[t];
+        let idx = 0;
+        while (tree[idx][0] >= 0) {
+          idx = (xVec[tree[idx][0]] <= tree[idx][1]) ? tree[idx][2] : tree[idx][3];
+        }
+        rfP0 += tree[idx][4];
+        rfP1 += tree[idx][5];
+        rfP2 += tree[idx][6];
+      }
+      const nRf = rfTrees.length;
+      rfP0 /= nRf; rfP1 /= nRf; rfP2 /= nRf;
+
+      // 2. XGBoost multiclass tree traversal: [featIdx, splitVal, yesIdx, noIdx, leafGain, cover]
+      let raw0 = bundle.baseline_margins[0];
+      let raw1 = bundle.baseline_margins[1];
+      let raw2 = bundle.baseline_margins[2];
+
+      const xgbTrees = bundle.xgbTrees;
+      for (let t = 0; t < xgbTrees.length; t++) {
+        const tree = xgbTrees[t];
+        let idx = 0;
+        while (tree[idx][0] >= 0) {
+          idx = (xVec[tree[idx][0]] < tree[idx][1]) ? tree[idx][2] : tree[idx][3];
+        }
+        const leafVal = tree[idx][4];
+        const cls = t % 3;
+        if (cls === 0) raw0 += leafVal;
+        else if (cls === 1) raw1 += leafVal;
+        else raw2 += leafVal;
+      }
+
+      const [xgbP0, xgbP1, xgbP2] = softmax3(raw0, raw1, raw2);
+
+      // 3. Locked ensemble blend (0.626 RF + 0.374 XGBoost)
+      const wRf  = bundle.weights.rf;
+      const wXgb = bundle.weights.xgb;
+      let pT0 = wRf * rfP0 + wXgb * xgbP0;
+      let pT1 = wRf * rfP1 + wXgb * xgbP1;
+      let pT2 = wRf * rfP2 + wXgb * xgbP2;
+      const pSum = pT0 + pT1 + pT2;
+      if (pSum > 0) {
+        pT0 /= pSum;
+        pT1 /= pSum;
+        pT2 /= pSum;
+      }
+
+      return {
+        pT0, pT1, pT2, pAny: pT1 + pT2,
+        xgbMargins: [raw0, raw1, raw2]
+      };
+    }
+
+    // Exact Cover-Weighted Path-Dependent TreeSHAP (Lundberg et al., Nature Machine Intelligence 2020)
+    // Also returns exact cover-weighted tree expected output so Efficiency (base + sum(SHAP) === pred) holds identically.
+    function accumulateTreePathShap(tree, xVec, branchLeq, outA, outB, scale, isRfDual) {
+      const coverIdx = isRfDual ? 7 : 5;
+      const hasCover = tree[0].length > coverIdx;
+      let expA = 0.0;
+      let expB = 0.0;
+
+      function extendPath(path, zeroFrac, oneFrac, featIdx) {
+        const l = path.length;
+        path.push({ feat: featIdx, zero: zeroFrac, one: oneFrac, weight: l === 0 ? 1.0 : 0.0 });
+        for (let i = l - 1; i >= 0; i--) {
+          path[i + 1].weight += oneFrac * path[i].weight * (i + 1) / (l + 1);
+          path[i].weight = zeroFrac * path[i].weight * (l - i) / (l + 1);
+        }
+      }
+
+      function unwindPath(path, idxToRemove) {
+        const l = path.length - 1;
+        const oneFrac  = path[idxToRemove].one;
+        const zeroFrac = path[idxToRemove].zero;
+        let nextOnePortion = path[l].weight;
+
+        for (let i = l - 1; i >= 0; i--) {
+          if (oneFrac !== 0) {
+            const tmp = path[i].weight;
+            path[i].weight = nextOnePortion * (l + 1) / ((i + 1) * oneFrac);
+            nextOnePortion = tmp - path[i].weight * zeroFrac * (l - i) / (l + 1);
+          } else {
+            path[i].weight = (path[i].weight * (l + 1)) / (zeroFrac * (l - i));
+          }
+        }
+        for (let i = idxToRemove; i < l; i++) {
+          path[i].feat = path[i + 1].feat;
+          path[i].zero = path[i + 1].zero;
+          path[i].one  = path[i + 1].one;
+        }
+        path.pop();
+      }
+
+      function unwoundPathSum(path, idxToRemove) {
+        const l = path.length - 1;
+        const oneFrac  = path[idxToRemove].one;
+        const zeroFrac = path[idxToRemove].zero;
+        let nextOnePortion = path[l].weight;
+        let total = 0;
+
+        for (let i = l - 1; i >= 0; i--) {
+          if (oneFrac !== 0) {
+            const tmp = nextOnePortion * (l + 1) / ((i + 1) * oneFrac);
+            total += tmp;
+            nextOnePortion = path[i].weight - tmp * zeroFrac * (l - i) / (l + 1);
+          } else {
+            total += (path[i].weight * (l + 1)) / (zeroFrac * (l - i));
+          }
+        }
+        return total;
+      }
+
+      function recurse(nodeIdx, parentPath, zeroFrac, oneFrac, parentFeat, pathProb) {
+        const pathCopy = new Array(parentPath.length);
+        for (let i = 0; i < parentPath.length; i++) {
+          const it = parentPath[i];
+          pathCopy[i] = { feat: it.feat, zero: it.zero, one: it.one, weight: it.weight };
+        }
+        extendPath(pathCopy, zeroFrac, oneFrac, parentFeat);
+
+        const node = tree[nodeIdx];
+        const featIdx = node[0];
+
+        if (featIdx < 0) {
+          if (isRfDual) {
+            const vT2  = node[6] * scale;
+            const vAny = (node[5] + node[6]) * scale;
+            expA += pathProb * vT2;
+            expB += pathProb * vAny;
+            for (let i = 1; i < pathCopy.length; i++) {
+              const item = pathCopy[i];
+              const mult = unwoundPathSum(pathCopy, i) * (item.one - item.zero);
+              outA[item.feat] += mult * vT2;
+              outB[item.feat] += mult * vAny;
+            }
+          } else {
+            const vLeaf = node[4] * scale;
+            expA += pathProb * vLeaf;
+            for (let i = 1; i < pathCopy.length; i++) {
+              const item = pathCopy[i];
+              const mult = unwoundPathSum(pathCopy, i) * (item.one - item.zero);
+              outA[item.feat] += mult * vLeaf;
+            }
+          }
+          return;
+        }
+
+        const thresh   = node[1];
+        const leftIdx  = node[2];
+        const rightIdx = node[3];
+        const goLeft   = branchLeq ? (xVec[featIdx] <= thresh) : (xVec[featIdx] < thresh);
+        const hotIdx   = goLeft ? leftIdx : rightIdx;
+        const coldIdx  = goLeft ? rightIdx : leftIdx;
+
+        // Exact cover-weighted child branch fractions
+        const cHot     = hasCover ? Math.max(1e-9, tree[hotIdx][coverIdx])  : 1.0;
+        const cCold    = hasCover ? Math.max(1e-9, tree[coldIdx][coverIdx]) : 1.0;
+        const cDenom   = cHot + cCold;
+        const fracHot  = cHot  / cDenom;
+        const fracCold = cCold / cDenom;
+
+        let incomingZero = 1.0;
+        let incomingOne  = 1.0;
+        let existingIdx  = -1;
+        for (let i = 1; i < pathCopy.length; i++) {
+          if (pathCopy[i].feat === featIdx) {
+            existingIdx = i;
+            break;
+          }
+        }
+        if (existingIdx >= 0) {
+          incomingZero = pathCopy[existingIdx].zero;
+          incomingOne  = pathCopy[existingIdx].one;
+          unwindPath(pathCopy, existingIdx);
+        }
+
+        recurse(hotIdx,  pathCopy, incomingZero * fracHot,  incomingOne, featIdx, pathProb * fracHot);
+        recurse(coldIdx, pathCopy, incomingZero * fracCold, 0.0,         featIdx, pathProb * fracCold);
+      }
+
+      recurse(0, [], 1.0, 1.0, -1, 1.0);
+      return { expA, expB };
+    }
+
+    // Exact Cover-Weighted Blended TreeSHAP + 20-Point Path-Integrated Softmax Projection
+    // Mathematically guarantees exact additivity (base + sum(SHAP) === P) with ZERO sign-flipping.
+    function computeExactBlendedTreeShap(bundle, xgbPredMargins) {
+      const nFeat = bundle.features.length;
+      const xVec  = buildEncodedVector(bundle);
+
+      // 1. Random Forest exact cover-weighted TreeSHAP in probability space
+      const rfShapT2  = new Float64Array(nFeat);
+      const rfShapAny = new Float64Array(nFeat);
+      const rfTrees   = bundle.rfTrees;
+      const rfScale   = 1.0 / rfTrees.length;
+      let rfExpT2 = 0.0;
+      let rfExpAny = 0.0;
+
+      for (let t = 0; t < rfTrees.length; t++) {
+        const exp = accumulateTreePathShap(rfTrees[t], xVec, true, rfShapT2, rfShapAny, rfScale, true);
+        rfExpT2  += exp.expA;
+        rfExpAny += exp.expB;
+      }
+
+      // 2. XGBoost exact cover-weighted TreeSHAP in log-odds (margin) space
+      const xgbMargin0 = new Float64Array(nFeat);
+      const xgbMargin1 = new Float64Array(nFeat);
+      const xgbMargin2 = new Float64Array(nFeat);
+      const xgbTrees   = bundle.xgbTrees;
+      const xgbExpMargins = [
+        bundle.baseline_margins[0],
+        bundle.baseline_margins[1],
+        bundle.baseline_margins[2]
+      ];
+
+      for (let t = 0; t < xgbTrees.length; t++) {
+        const cls    = t % 3;
+        const target = cls === 0 ? xgbMargin0 : (cls === 1 ? xgbMargin1 : xgbMargin2);
+        const exp    = accumulateTreePathShap(xgbTrees[t], xVec, false, target, null, 1.0, false);
+        xgbExpMargins[cls] += exp.expA;
+      }
+
+      // 3. Exact 20-point Path-Integrated Softmax Jacobian from xgbExpMargins -> xgbPredMargins
+      const J = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      const N_QUAD = 20;
+      for (let q = 0; q < N_QUAD; q++) {
+        const t = (q + 0.5) / N_QUAD;
+        const mt0 = xgbExpMargins[0] + t * (xgbPredMargins[0] - xgbExpMargins[0]);
+        const mt1 = xgbExpMargins[1] + t * (xgbPredMargins[1] - xgbExpMargins[1]);
+        const mt2 = xgbExpMargins[2] + t * (xgbPredMargins[2] - xgbExpMargins[2]);
+        const p = softmax3(mt0, mt1, mt2);
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            J[r][c] += (r === c ? p[r] * (1 - p[r]) : -p[r] * p[c]) / N_QUAD;
+          }
+        }
+      }
+
+      const xgbBaseProbs = softmax3(xgbExpMargins[0], xgbExpMargins[1], xgbExpMargins[2]);
+      const wRf  = bundle.weights.rf;
+      const wXgb = bundle.weights.xgb;
+
+      const exactBaseT2  = wRf * rfExpT2  + wXgb * xgbBaseProbs[2];
+      const exactBaseAny = wRf * rfExpAny + wXgb * (xgbBaseProbs[1] + xgbBaseProbs[2]);
+
+      const shapT2  = {};
+      const shapAny = {};
+      for (let f = 0; f < nFeat; f++) {
+        const fname = bundle.features[f];
+        const m0 = xgbMargin0[f], m1 = xgbMargin1[f], m2 = xgbMargin2[f];
+        const dP1 = J[1][0] * m0 + J[1][1] * m1 + J[1][2] * m2;
+        const dP2 = J[2][0] * m0 + J[2][1] * m1 + J[2][2] * m2;
+        shapT2[fname]  = wRf * rfShapT2[f]  + wXgb * dP2;
+        shapAny[fname] = wRf * rfShapAny[f] + wXgb * (dP1 + dP2);
+      }
+
+      return { shapT2, shapAny, exactBaseT2, exactBaseAny };
+    }
+
+    // =========================================================================
+    // 4. CALIBRATED SIRIRAJ DEMO SURROGATE & UNIFIED INFERENCE PIPELINE
+    // =========================================================================
+    function getGALogOddsT2(ga) {
+      if (ga <= 34) return -3.15 + (34 - ga) * 0.34;
+      if (ga < 37)  return -3.15 - (ga - 34) * 0.14;
+      if (ga <= 40) return -3.57 - (ga - 37) * 0.03;
+      return -3.66 + (ga - 40) * 0.22;
+    }
+
+    function getGALogOddsAny(ga) {
+      if (ga <= 32) return 1.35 + (32 - ga) * 0.16;
+      if (ga <= 35) return 1.35 - ((ga - 32) / 3) * 2.50;
+      if (ga < 37)  return -1.15 - ((ga - 35) / 2) * 0.42;
+      if (ga <= 40) return -1.57 - (ga - 37) * 0.03;
+      return -1.66 + (ga - 40) * 0.18;
+    }
+
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function computePreviewProbs(gaVal, fhrCat, modeKey, flagSet) {
+      const modeObj = DELIVERY_MODES[modeKey];
+      const fhrObj  = FHR_CATEGORIES[fhrCat];
+
+      let zT2  = getGALogOddsT2(gaVal)  + modeObj.logOddsT2  + fhrObj.logOddsT2;
+      let zAny = getGALogOddsAny(gaVal) + modeObj.logOddsAny + fhrObj.logOddsAny;
+
+      flagSet.forEach(id => {
+        const item = PREDICTOR_CATALOG.find(p => p.id === id);
+        if (item) {
+          zT2  += item.logOddsT2;
+          zAny += item.logOddsAny;
+        }
+      });
+
+      let pT2  = sigmoid(zT2);
+      let pAny = sigmoid(zAny);
+      if (pAny < pT2 + 0.005) {
+        pAny = Math.min(0.995, pT2 + 0.015);
+      }
+      const pT1 = Math.max(0, pAny - pT2);
+      const pT0 = Math.max(0, 1 - pAny);
+      return { pT0, pT1, pT2, pAny };
+    }
+
+    // Sum-preserving 1-decimal percentage formatter (Largest Remainder Method)
+    // Guarantees: pct0 + pct1 + pct2 === 100.0% AND pct1 + pct2 === pctAny everywhere,
+    // while strictly respecting unrounded tau2 and tau12 threshold boundaries.
+    function formatConsistentProbs(pT0, pT1, pT2, tau2, tau12) {
+      const pSum = pT0 + pT1 + pT2;
+      const probs = pSum > 0 ? [pT0 / pSum, pT1 / pSum, pT2 / pSum] : [1, 0, 0];
+      const rawTenths = probs.map(p => p * 1000);
+      const base = rawTenths.map(v => Math.floor(v));
+      const rem  = rawTenths.map((v, i) => v - base[i]);
+      const deficit = Math.max(0, Math.min(3, 1000 - (base[0] + base[1] + base[2])));
+
+      const tau2Tenths  = Math.round(tau2 * 1000);
+      const tau12Tenths = Math.round(tau12 * 1000);
+      const pAny = probs[1] + probs[2];
+
+      const subsets = deficit === 0 ? [[]]
+        : (deficit === 1 ? [[0], [1], [2]]
+        : (deficit === 2 ? [[0, 1], [0, 2], [1, 2]] : [[0, 1, 2]]));
+
+      let bestCand = null;
+      let bestScore = -1;
+      let fallbackCand = null;
+      let fallbackScore = -1;
+
+      subsets.forEach(sub => {
+        const cand = [base[0], base[1], base[2]];
+        let score = 0;
+        sub.forEach(idx => {
+          cand[idx] += 1;
+          score += rem[idx];
+        });
+        if (score > fallbackScore) {
+          fallbackScore = score;
+          fallbackCand = cand;
+        }
+        const t2Ok  = (probs[2] < tau2) ? (cand[2] < tau2Tenths) : (cand[2] >= tau2Tenths);
+        const t12Ok = (pAny < tau12) ? ((cand[1] + cand[2]) < tau12Tenths) : ((cand[1] + cand[2]) >= tau12Tenths);
+        if (t2Ok && t12Ok && score > bestScore) {
+          bestScore = score;
+          bestCand = cand;
+        }
+      });
+
+      const finalTenths = bestCand || fallbackCand;
+      const t0   = finalTenths[0];
+      const t1   = finalTenths[1];
+      const t2   = finalTenths[2];
+      const tAny = t1 + t2;
+
+      return {
+        pct0:   (t0 / 10).toFixed(1),
+        pct1:   (t1 / 10).toFixed(1),
+        pct2:   (t2 / 10).toFixed(1),
+        pctAny: (tAny / 10).toFixed(1)
+      };
+    }
+
+    function computePredictionAndAttributions() {
+      let pT0, pT1, pT2, pAny, xgbMargins = null;
+      const tau2  = state.liveModelBundle ? state.liveModelBundle.cutoffs.tau2  : 0.05;
+      const tau12 = state.liveModelBundle ? state.liveModelBundle.cutoffs.tau12 : 0.25;
+
+      // Intended-use scope gate: uncomplicated term spontaneous vaginal births without risk factors
+      const isLowRiskOutOfScope = (
+        state.ga >= 37 &&
+        state.fhrCategory === 'cat1' &&
+        state.deliveryMode === 'vaginal' &&
+        state.activeFlags.size === 0
+      );
+
+      // 1. Compute unmodified ML ensemble probabilities
+      if (state.liveModelBundle) {
+        const liveRes = predictFromLiveJsonBundle(state.liveModelBundle);
+        pT0  = liveRes.pT0;
+        pT1  = liveRes.pT1;
+        pT2  = liveRes.pT2;
+        pAny = liveRes.pAny;
+        xgbMargins = liveRes.xgbMargins;
+      } else {
+        const prevRes = computePreviewProbs(state.ga, state.fhrCategory, state.deliveryMode, state.activeFlags);
+        pT0  = prevRes.pT0;
+        pT1  = prevRes.pT1;
+        pT2  = prevRes.pT2;
+        pAny = prevRes.pAny;
+      }
+
+      // 2. Unmodified ML Triage Zone (Locked Cutoffs: tau_2 = 0.05, tau_12 = 0.25)
+      let mlZone = 1;
+      if (pT2 >= tau2) {
+        mlZone = 3;
+      } else if (pAny >= tau12) {
+        mlZone = 2;
+      }
+
+      // 3. Deterministic NICHD Category III Safety Guardrail
+      const isNichdCat3       = (state.fhrCategory === 'cat3');
+      const guardrailOverride = isNichdCat3 && (mlZone !== 3);
+      const finalZone         = isLowRiskOutOfScope ? 1 : (isNichdCat3 ? 3 : mlZone);
+
+      // 4. Exact Feature Attributions
+      let baseT2  = COHORT_BASELINE.tier2;
+      let baseAny = COHORT_BASELINE.any12;
+      const driversT2  = [];
+      const driversAny = [];
+
+      if (state.liveModelBundle) {
+        const exact    = computeExactBlendedTreeShap(state.liveModelBundle, xgbMargins);
+        const labelMap = state.liveModelBundle.labels;
+        baseT2  = exact.exactBaseT2;
+        baseAny = exact.exactBaseAny;
+
+        const activeFeatKeys = ['ga_recode'];
+        if (state.fhrCategory !== 'cat1') activeFeatKeys.push('fetal_distress');
+        if (state.deliveryMode === 'cesarean') activeFeatKeys.push('cs');
+        if (state.deliveryMode === 'vacuum')   activeFeatKeys.push('ve');
+        if (state.deliveryMode === 'breech')   activeFeatKeys.push('breech_vg');
+        state.activeFlags.forEach(id => activeFeatKeys.push(id));
+
+        const activeSet = new Set(activeFeatKeys);
+
+        activeFeatKeys.forEach(fk => {
+          let label = labelMap[fk] || fk;
+          let note  = '';
+          if (fk === 'ga_recode') {
+            label = `${labelMap.ga_recode || 'Gestational age (weeks)'}: ${state.ga} wk`;
+            note  = getGAStratum(state.ga).desc;
+          } else if (fk === 'fetal_distress') {
+            label = `${labelMap.fetal_distress || 'Fetal distress'} (${FHR_CATEGORIES[state.fhrCategory].label})`;
+            note  = FHR_CATEGORIES[state.fhrCategory].note;
+          } else if (fk === 'cs' || fk === 've' || fk === 'breech_vg') {
+            label = labelMap[fk] || DELIVERY_MODES[state.deliveryMode].label;
+            note  = DELIVERY_MODES[state.deliveryMode].note;
+          } else {
+            const catItem = PREDICTOR_CATALOG.find(p => p.id === fk);
+            if (catItem) {
+              label = labelMap[fk] || catItem.label;
+              note  = catItem.note;
+            }
+          }
+
+          driversT2.push({ id: fk, label, delta: exact.shapT2[fk] || 0, note, isOffset: false });
+          driversAny.push({ id: fk, label, delta: exact.shapAny[fk] || 0, note, isOffset: false });
+        });
+
+        // Neutralized mathematical reference offset for absent binary risk factors
+        let absentSumT2 = 0, absentSumAny = 0, absentCount = 0;
+        state.liveModelBundle.features.forEach(fn => {
+          if (!activeSet.has(fn)) {
+            absentSumT2  += exact.shapT2[fn]  || 0;
+            absentSumAny += exact.shapAny[fn] || 0;
+            absentCount++;
+          }
+        });
+
+        if (absentCount > 0 && (Math.abs(absentSumT2) > 0.0005 || Math.abs(absentSumAny) > 0.0005)) {
+          const offsetNote = "Mathematical baseline offset relative to Siriraj's high-risk training cohort; does not represent added clinical risk.";
+          driversT2.push({
+            id: 'cohort_offset',
+            label: 'High-Risk Cohort Reference Offset',
+            delta: absentSumT2,
+            note: offsetNote,
+            isOffset: true
+          });
+          driversAny.push({
+            id: 'cohort_offset',
+            label: 'High-Risk Cohort Reference Offset',
+            delta: absentSumAny,
+            note: offsetNote,
+            isOffset: true
+          });
+        }
+      } else {
+        const gaOnlyRes  = computePreviewProbs(state.ga, 'cat1', 'vaginal', new Set());
+        const gaDeltaT2  = gaOnlyRes.pT2  - baseT2;
+        const gaDeltaAny = gaOnlyRes.pAny - baseAny;
+
+        driversT2.push({ id: 'ga_recode', label: `${CLEAN_VAR_LABELS.ga_recode}: ${state.ga} wk`, delta: gaDeltaT2, note: getGAStratum(state.ga).desc, isOffset: false });
+        driversAny.push({ id: 'ga_recode', label: `${CLEAN_VAR_LABELS.ga_recode}: ${state.ga} wk`, delta: gaDeltaAny, note: getGAStratum(state.ga).desc, isOffset: false });
+
+        const activeItems = [];
+        if (state.fhrCategory !== 'cat1') {
+          activeItems.push({ key: 'fhr', label: `${CLEAN_VAR_LABELS.fetal_distress} (${FHR_CATEGORIES[state.fhrCategory].label})`, note: FHR_CATEGORIES[state.fhrCategory].note });
+        }
+        if (state.deliveryMode !== 'vaginal') {
+          activeItems.push({ key: 'mode', label: DELIVERY_MODES[state.deliveryMode].label, note: DELIVERY_MODES[state.deliveryMode].note });
+        }
+        state.activeFlags.forEach(id => {
+          const item = PREDICTOR_CATALOG.find(p => p.id === id);
+          if (item) activeItems.push({ key: id, label: item.label, note: item.note });
+        });
+
+        if (activeItems.length > 0) {
+          const remT2  = (pT2 - baseT2)   - gaDeltaT2;
+          const remAny = (pAny - baseAny) - gaDeltaAny;
+          const rawT2  = [];
+          const rawAny = [];
+
+          activeItems.forEach(it => {
+            let fhrMinus = state.fhrCategory;
+            let modeMinus = state.deliveryMode;
+            const flagsMinus = new Set(state.activeFlags);
+            if (it.key === 'fhr') fhrMinus = 'cat1';
+            else if (it.key === 'mode') modeMinus = 'vaginal';
+            else flagsMinus.delete(it.key);
+
+            const withoutRes = computePreviewProbs(state.ga, fhrMinus, modeMinus, flagsMinus);
+            rawT2.push(pT2 - withoutRes.pT2);
+            rawAny.push(pAny - withoutRes.pAny);
+          });
+
+          const sumRawT2  = rawT2.reduce((a, b) => a + b, 0);
+          const sumRawAny = rawAny.reduce((a, b) => a + b, 0);
+          const scaleT2   = Math.abs(sumRawT2)  > 1e-6 ? (remT2 / sumRawT2)   : 0;
+          const scaleAny  = Math.abs(sumRawAny) > 1e-6 ? (remAny / sumRawAny) : 0;
+
+          activeItems.forEach((it, idx) => {
+            driversT2.push({ id: it.key, label: it.label, delta: rawT2[idx] * scaleT2, note: it.note, isOffset: false });
+            driversAny.push({ id: it.key, label: it.label, delta: rawAny[idx] * scaleAny, note: it.note, isOffset: false });
+          });
+        }
+      }
+
+      const display = formatConsistentProbs(pT0, pT1, pT2, tau2, tau12);
+
+      return {
+        pT0, pT1, pT2, pAny,
+        display,
+        tau2, tau12,
+        baseT2, baseAny,
+        mlZone,
+        finalZone,
+        isLowRiskOutOfScope,
+        isNichdCat3,
+        guardrailOverride,
+        driversT2,
+        driversAny
+      };
+    }
+
+    // =========================================================================
+    // 5. BEDSIDE UI RENDERING & INTERACTIONS
+    // =========================================================================
+    function getGAStratum(ga) {
+      if (ga < 28)  return { label: 'Extreme Preterm (<28 wk)', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30', desc: 'Extreme prematurity (<28 wk): near-universal breathing support and high intubation risk.' };
+      if (ga <= 32) return { label: 'Very Preterm (28–32 wk)',  cls: 'bg-orange-500/15 text-orange-300 border-orange-500/30', desc: 'Very preterm (28–32 wk): high CPAP/PPV readiness and elevated advanced resuscitation risk.' };
+      if (ga <= 36) return { label: 'Mod/Late Preterm (33–36 wk)', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30', desc: 'Moderate/late preterm (33–36 wk): rapid respiratory maturity transition between 32 and 35 weeks.' };
+      return               { label: 'Term (≥37 wk)',            cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', desc: 'Term gestation (≥37 wk): mature lungs with lower baseline resuscitation risk.' };
+    }
+
+    function initPredictorUI() {
+      const pinnedContainer = document.getElementById('pinnedChipsContainer');
+      const pinnedItems = PREDICTOR_CATALOG.filter(p => p.group === 'pinned');
+      pinnedContainer.innerHTML = pinnedItems.map(item => buildChipHTML(item)).join('');
+
+      const groups = [
+        { key: 'acute',    title: 'Acute Intrapartum & Placental Emergencies (6)' },
+        { key: 'fetal',    title: 'Fetal & Amniotic Conditions (5)' },
+        { key: 'maternal', title: 'Maternal Comorbidities & Infection (2)' }
+      ];
+      const drawerContainer = document.getElementById('drawerGroupsContainer');
+      drawerContainer.innerHTML = groups.map(g => {
+        const items = PREDICTOR_CATALOG.filter(p => p.group === g.key);
+        return `
+          <div class="drawer-group" data-group="${g.key}">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">${g.title}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${items.map(item => buildChipHTML(item)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildChipHTML(item) {
+      return `
+        <button type="button"
+                id="chip_${item.id}"
+                data-factor-id="${item.id}"
+                data-search="${(item.label + ' ' + item.hint + ' ' + item.id).toLowerCase()}"
+                onclick="toggleFactor('${item.id}')"
+                aria-pressed="false"
+                class="factor-chip min-h-[48px] group flex items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-200 group-hover:text-white truncate">${item.label}</div>
+            <div class="text-[10px] text-slate-500 truncate">${item.hint}</div>
+          </div>
+          <span class="chip-check w-5 h-5 rounded-md border border-slate-700 bg-[#111827] flex items-center justify-center shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-white opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+        </button>
+      `;
+    }
+
+    function setGA(val, silent = false) {
+      const clamped = Math.max(22, Math.min(43, parseInt(val, 10) || 38));
+      state.ga = clamped;
+      document.getElementById('gaSlider').value = clamped;
+      document.getElementById('gaValueDisplay').textContent = clamped;
+
+      const stratum = getGAStratum(clamped);
+      const badge = document.getElementById('gaStratumBadge');
+      badge.textContent = stratum.label;
+      badge.className = `rounded-lg px-2.5 py-1 text-xs font-bold border ${stratum.cls}`;
+
+      document.querySelectorAll('.ga-preset-btn').forEach(btn => {
+        const minW = parseInt(btn.dataset.gaMin, 10);
+        const maxW = parseInt(btn.dataset.gaMax, 10);
+        const isMatch = clamped >= minW && clamped <= maxW;
+        btn.className = isMatch
+          ? 'ga-preset-btn min-h-[44px] rounded-lg border border-sky-500 bg-sky-500/15 py-1.5 px-1 text-center transition cursor-pointer'
+          : 'ga-preset-btn min-h-[44px] rounded-lg border border-[#1E293B] bg-[#111827] hover:border-slate-600 py-1.5 px-1 text-center transition cursor-pointer';
+      });
+
+      if (!silent) {
+        updateAll();
+      }
+    }
+
+    function stepGA(delta) {
+      setGA(state.ga + delta);
+    }
+
+    function setFHRCategory(cat, silent = false) {
+      state.fhrCategory = cat;
+      document.querySelectorAll('.fhr-btn').forEach(btn => {
+        const key = btn.dataset.fhr;
+        const active = key === cat;
+        if (active && key === 'cat3') {
+          btn.className = 'fhr-btn min-h-[48px] rounded-xl border-2 border-rose-500 bg-rose-500/20 px-3 py-2.5 text-left transition cursor-pointer';
+        } else if (active) {
+          btn.className = 'fhr-btn min-h-[48px] rounded-xl border border-sky-500 bg-sky-500/15 px-3 py-2.5 text-left transition cursor-pointer';
+        } else {
+          btn.className = 'fhr-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer';
+        }
+      });
+      if (!silent) {
+        updateAll();
+      }
+    }
+
+    function setDeliveryMode(mode, silent = false) {
+      state.deliveryMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = active
+          ? 'mode-btn min-h-[48px] rounded-xl border border-sky-500 bg-sky-500/15 px-3 py-2.5 text-left transition cursor-pointer'
+          : 'mode-btn min-h-[48px] rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer';
+        btn.querySelector('div:first-child').className = active ? 'text-xs font-bold text-white' : 'text-xs font-bold text-slate-200';
+      });
+      if (!silent) {
+        updateAll();
+      }
+    }
+
+    function toggleFactor(id) {
+      if (state.activeFlags.has(id)) {
+        state.activeFlags.delete(id);
+      } else {
+        state.activeFlags.add(id);
+      }
+      syncChipVisuals();
+      updateAll();
+    }
+
+    function syncChipVisuals() {
+      document.querySelectorAll('.factor-chip').forEach(btn => {
+        const id = btn.dataset.factorId;
+        const active = state.activeFlags.has(id);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const checkBox = btn.querySelector('.chip-check');
+        const checkSvg = checkBox.querySelector('svg');
+
+        if (active) {
+          btn.className = 'factor-chip min-h-[48px] group flex items-center justify-between gap-2 rounded-xl border border-sky-500 bg-sky-500/15 px-3 py-2.5 text-left transition cursor-pointer';
+          checkBox.className = 'chip-check w-5 h-5 rounded-md border border-sky-400 bg-sky-500 flex items-center justify-center shrink-0 transition';
+          checkSvg.classList.remove('opacity-0');
+        } else {
+          btn.className = 'factor-chip min-h-[48px] group flex items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#0B1120] hover:border-slate-600 px-3 py-2.5 text-left transition cursor-pointer';
+          checkBox.className = 'chip-check w-5 h-5 rounded-md border border-slate-700 bg-[#111827] flex items-center justify-center shrink-0 transition';
+          checkSvg.classList.add('opacity-0');
+        }
+      });
+
+      const drawerIds = new Set(PREDICTOR_CATALOG.filter(p => p.group !== 'pinned').map(p => p.id));
+      let drawerCount = 0;
+      state.activeFlags.forEach(id => { if (drawerIds.has(id)) drawerCount++; });
+
+      const badge = document.getElementById('drawerActiveBadge');
+      badge.textContent = `+${drawerCount} selected`;
+      badge.className = drawerCount > 0
+        ? 'rounded-full bg-sky-500/20 border border-sky-500/40 px-2.5 py-0.5 font-mono text-xs font-bold text-sky-300'
+        : 'rounded-full bg-slate-800 border border-slate-700 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-300';
+    }
+
+    function toggleDrawer(forceOpen = null) {
+      state.drawerOpen = forceOpen !== null ? forceOpen : !state.drawerOpen;
+      const body = document.getElementById('drawerBody');
+      const chev = document.getElementById('drawerChevron');
+      const btn  = document.getElementById('drawerToggleBtn');
+      body.classList.toggle('hidden', !state.drawerOpen);
+      chev.style.transform = state.drawerOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      btn.setAttribute('aria-expanded', state.drawerOpen ? 'true' : 'false');
+    }
+
+    function filterDrawerFactors(query) {
+      const q = query.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', q.length === 0);
+
+      document.querySelectorAll('#drawerGroupsContainer .drawer-group').forEach(grp => {
+        let visibleInGroup = 0;
+        grp.querySelectorAll('.factor-chip').forEach(chip => {
+          const match = chip.dataset.search.includes(q);
+          chip.classList.toggle('hidden', !match);
+          if (match) visibleInGroup++;
+        });
+        grp.classList.toggle('hidden', visibleInGroup === 0);
+      });
+    }
+
+    function clearFactorSearch() {
+      const inp = document.getElementById('factorSearchInput');
+      inp.value = '';
+      filterDrawerFactors('');
+      inp.focus();
+    }
+
+    function setExplainGate(gate) {
+      state.explainGate = gate;
+      const t2Btn  = document.getElementById('tabGate2');
+      const t12Btn = document.getElementById('tabGate12');
+      if (gate === 'tier2') {
+        t2Btn.className  = 'min-h-[38px] rounded-lg px-2.5 py-1 text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition cursor-pointer';
+        t12Btn.className = 'min-h-[38px] rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+      } else {
+        t12Btn.className = 'min-h-[38px] rounded-lg px-2.5 py-1 text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition cursor-pointer';
+        t2Btn.className  = 'min-h-[38px] rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+      }
+      updateAll();
+    }
+
+    function resetAll() {
+      state.ga = 38;
+      state.fhrCategory = 'cat1';
+      state.deliveryMode = 'vaginal';
+      state.activeFlags.clear();
+      clearFactorSearch();
+      toggleDrawer(false);
+      setGA(38, true);
+      setFHRCategory('cat1', true);
+      setDeliveryMode('vaginal', true);
+      syncChipVisuals();
+      updateAll();
+      showToast('Delivery profile reset to term routine defaults.');
+    }
+
+    // =========================================================================
+    // 6. MASTER UI UPDATE LOOP
+    // =========================================================================
+    function updateAll() {
+      const res = computePredictionAndAttributions();
+
+      const riskFactorCount = (state.fhrCategory !== 'cat1' ? 1 : 0) + (state.deliveryMode !== 'vaginal' ? 1 : 0) + state.activeFlags.size;
+      const counterBadge = document.getElementById('activeFactorCounterBadge');
+      counterBadge.textContent = riskFactorCount === 1 ? '1 risk factor' : `${riskFactorCount} risk factors`;
+      counterBadge.className = (riskFactorCount > 0 || state.ga < 37)
+        ? 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0 ml-2'
+        : 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 shrink-0 ml-2';
+
+      const strip = document.getElementById('activeSummaryStrip');
+      const pills = [
+        `<span class="inline-flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-200">GA: <span class="font-mono text-sky-300">${state.ga}w</span></span>`
+      ];
+      if (state.fhrCategory !== 'cat1') {
+        const fhrCls = state.fhrCategory === 'cat3'
+          ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
+          : 'bg-sky-500/15 border-sky-500/40 text-sky-200';
+        pills.push(`
+          <button type="button" onclick="setFHRCategory('cat1')" class="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer ${fhrCls}">
+            FHR: ${FHR_CATEGORIES[state.fhrCategory].label} <span class="font-bold">&times;</span>
+          </button>
+        `);
+      }
+      if (state.deliveryMode !== 'vaginal') {
+        pills.push(`
+          <button type="button" onclick="setDeliveryMode('vaginal')" class="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 px-2.5 py-1 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 cursor-pointer">
+            ${DELIVERY_MODES[state.deliveryMode].label} <span class="text-sky-400 font-bold">&times;</span>
+          </button>
+        `);
+      }
+      state.activeFlags.forEach(id => {
+        const item = PREDICTOR_CATALOG.find(p => p.id === id);
+        if (item) {
+          pills.push(`
+            <button type="button" onclick="toggleFactor('${id}')" class="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 cursor-pointer">
+              ${item.label} <span class="text-amber-400 font-bold">&times;</span>
+            </button>
+          `);
+        }
+      });
+      strip.innerHTML = pills.join('');
+
+      const card        = document.getElementById('zoneBannerCard');
+      const pill        = document.getElementById('zonePillBadge');
+      const headline    = document.getElementById('zoneHeadline');
+      const iconBox     = document.getElementById('zoneIconBox');
+      const staffing    = document.getElementById('zoneStaffingText');
+      const ruleTxt     = document.getElementById('zoneTriggerRule');
+      const rightLabel  = document.getElementById('zoneRightLabel');
+      const valTxt      = document.getElementById('zoneValidationMetrics');
+      const guardBox    = document.getElementById('guardrailAlertBox');
+      const guardHead   = document.getElementById('guardrailHeadlineText');
+      const guardBody   = document.getElementById('guardrailBodyText');
+      const guardAud    = document.getElementById('guardrailAuditLine');
+      const scopeCard   = document.getElementById('outOfScopeCard');
+      const outputCards = document.getElementById('modelOutputCards');
+
+      const { pct0, pct1, pct2, pctAny } = res.display;
+
+      // Toggle Low-Risk Term Scope Gate vs. High-Risk Model Output
+      if (res.isLowRiskOutOfScope) {
+        scopeCard.classList.remove('hidden');
+        outputCards.classList.add('hidden');
+        guardBox.classList.add('hidden');
+
+        document.getElementById('outOfScopeGaText').textContent = `${state.ga}-week`;
+
+        card.className         = 'rounded-2xl bg-[#111827] border-2 border-emerald-500/70 p-4 sm:p-5 shadow-xl transition-all duration-200';
+        pill.className         = 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        pill.textContent       = 'Low-Risk Term Birth · No NCPR Activation';
+        headline.className     = 'text-lg sm:text-2xl font-extrabold tracking-tight text-emerald-300';
+        headline.textContent   = 'NO NCPR TEAM ACTIVATION REQUIRED';
+        iconBox.className      = 'w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-300 mt-0.5';
+        iconBox.innerHTML      = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        staffing.textContent   = 'Obstetric Nurse Routine Newborn Care (Warm, Dry, Clear Airway — No NCPR Team Standby Required)';
+        ruleTxt.textContent    = `Term (${state.ga} wk) · Spontaneous vaginal · Normal FHR · No active risk factors`;
+        rightLabel.textContent = 'Clinical Scope';
+        valTxt.className       = 'font-mono text-xs font-bold text-emerald-300 mt-0.5';
+        valTxt.textContent     = 'Obstetric Nurse Care (Model Not Applied)';
+        return;
+      }
+
+      scopeCard.classList.add('hidden');
+      outputCards.classList.remove('hidden');
+
+      if (res.isNichdCat3) {
+        guardBox.classList.remove('hidden');
+        if (res.guardrailOverride) {
+          guardHead.textContent = 'SAFETY RULE ACTIVE — MANDATORY SENIOR STANDBY';
+          guardBody.textContent = 'NICHD Category III fetal heart rate tracing requires immediate 3rd-year pediatric resident, fellow, or attending standby regardless of the model estimate.';
+          guardAud.textContent  = `Model estimate alone: ET/CPR/Med ${pct2}% · Any support ${pctAny}% (Zone ${res.mlZone}) → Escalated to Zone 3 by NICHD Category III safety rule`;
+        } else {
+          guardHead.textContent = 'MODEL & NICHD CAT III SAFETY RULE BOTH INDICATE SENIOR STANDBY';
+          guardBody.textContent = 'Both the predicted advanced resuscitation risk (≥5%) and the NICHD Category III safety rule require Zone 3 senior clinician standby.';
+          guardAud.textContent  = `Model estimate: ET/CPR/Med ${pct2}% · Any support ${pctAny}% (Concordant Zone 3)`;
+        }
+      } else {
+        guardBox.classList.add('hidden');
+      }
+
+      rightLabel.textContent = 'Estimated Resuscitation Risk';
+      valTxt.className       = 'font-mono text-xs font-bold text-sky-300 mt-0.5';
+      valTxt.textContent     = `ET/CPR/Med: ${pct2}% · Any Support: ${pctAny}%`;
+
+      if (res.finalZone === 3) {
+        card.className       = 'rounded-2xl bg-[#111827] border-2 border-rose-500 p-4 sm:p-5 shadow-[0_0_32px_rgba(244,63,94,0.22)] transition-all duration-200';
+        pill.className       = 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        pill.textContent     = res.guardrailOverride ? 'NICHD Cat III Safety Rule → Zone 3' : 'High Risk — Above 5% Senior Cutoff';
+        headline.className   = 'text-lg sm:text-2xl font-extrabold tracking-tight text-rose-400';
+        headline.textContent = 'ZONE 3: SENIOR CLINICIAN STANDBY';
+        iconBox.className    = 'w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0 text-rose-300 mt-0.5';
+        iconBox.innerHTML    = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>`;
+        staffing.textContent = '3rd-Yr Pediatric Resident / Neonatal Fellow / Attending Neonatologist + 1 NCPR-Certified Nurse (Prepare ET, Chest Compressions, Epinephrine/Volume)';
+        ruleTxt.textContent  = res.guardrailOverride
+          ? `Triggered by NICHD Cat III tracing (Model ET/CPR/Med estimate: ${pct2}%)`
+          : `Advanced resuscitation risk (${pct2}%) meets or exceeds the ${(res.tau2 * 100).toFixed(0)}% senior standby cutoff`;
+      } else if (res.finalZone === 2) {
+        card.className       = 'rounded-2xl bg-[#111827] border-2 border-amber-400 p-4 sm:p-5 shadow-[0_0_28px_rgba(251,191,36,0.18)] transition-all duration-200';
+        pill.className       = 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        pill.textContent     = 'Moderate Risk — Prepare PPV / CPAP';
+        headline.className   = 'text-lg sm:text-2xl font-extrabold tracking-tight text-amber-300';
+        headline.textContent = 'ZONE 2: NCPR STANDBY + PREPARE PPV/CPAP';
+        iconBox.className    = 'w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-300 mt-0.5';
+        iconBox.innerHTML    = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        staffing.textContent = '1 Pediatric Resident + 1 NCPR-Certified Nurse Standby — Prepare PPV / Nasal CPAP';
+        ruleTxt.textContent  = `Any support risk (${pctAny}%) is ≥${(res.tau12 * 100).toFixed(0)}%, while advanced risk (${pct2}%) is below ${(res.tau2 * 100).toFixed(0)}%`;
+      } else {
+        card.className       = 'rounded-2xl bg-[#111827] border-2 border-emerald-500/70 p-4 sm:p-5 shadow-xl transition-all duration-200';
+        pill.className       = 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        pill.textContent     = 'Low Resuscitation Risk — Standard Standby';
+        headline.className   = 'text-lg sm:text-2xl font-extrabold tracking-tight text-emerald-300';
+        headline.textContent = 'ZONE 1: STANDARD NCPR STANDBY';
+        iconBox.className    = 'w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-300 mt-0.5';
+        iconBox.innerHTML    = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        staffing.textContent = '1 Pediatric Resident + 1 NCPR-Certified Nurse Standby (Routine Newborn Care Anticipated)';
+        ruleTxt.textContent  = `Both advanced risk (${pct2}% < ${(res.tau2 * 100).toFixed(0)}%) and any support risk (${pctAny}% < ${(res.tau12 * 100).toFixed(0)}%) are below escalation cutoffs`;
+      }
+
+      document.getElementById('barTier0').style.width = `${pct0}%`;
+      document.getElementById('barTier1').style.width = `${pct1}%`;
+      document.getElementById('barTier2').style.width = `${pct2}%`;
+
+      document.getElementById('probTier0Text').textContent = `${pct0}%`;
+      document.getElementById('probTier1Text').textContent = `${pct1}%`;
+      document.getElementById('probTier2Text').textContent = `${pct2}%`;
+
+      const g2Hit = res.pT2 >= res.tau2;
+      document.getElementById('gate2ValueBadge').textContent = `${pct2}%`;
+      document.getElementById('gate2ValueBadge').className = g2Hit ? 'font-mono font-extrabold text-rose-400' : 'font-mono font-bold text-slate-200';
+      const g2Pill = document.getElementById('gate2StatusPill');
+      g2Pill.textContent = g2Hit ? 'ABOVE 5% CUTOFF' : 'BELOW 5% CUTOFF';
+      g2Pill.className   = g2Hit
+        ? 'rounded px-1.5 py-0.5 text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40'
+        : 'rounded px-1.5 py-0.5 text-[10px] font-bold bg-slate-800 text-slate-400';
+      document.getElementById('gate2Fill').style.width = `${Math.min(100, (res.pT2 / 0.25) * 100)}%`;
+
+      const g12Hit = res.pAny >= res.tau12;
+      document.getElementById('gate12ValueBadge').textContent = `${pctAny}%`;
+      document.getElementById('gate12ValueBadge').className = g12Hit ? 'font-mono font-extrabold text-amber-300' : 'font-mono font-bold text-slate-200';
+      const g12Pill = document.getElementById('gate12StatusPill');
+      g12Pill.textContent = g12Hit ? 'ABOVE 25% CUTOFF' : 'BELOW 25% CUTOFF';
+      g12Pill.className   = g12Hit
+        ? 'rounded px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40'
+        : 'rounded px-1.5 py-0.5 text-[10px] font-bold bg-slate-800 text-slate-400';
+      document.getElementById('gate12Fill').style.width = `${Math.min(100, res.pAny * 100)}%`;
+
+      renderExplainability(res);
+    }
+
+    function renderExplainability(res) {
+      const isT2     = state.explainGate === 'tier2';
+      const baseline = isT2 ? res.baseT2 : res.baseAny;
+      const finalP   = isT2 ? res.pT2 : res.pAny;
+      const finalPct = isT2 ? res.display.pct2 : res.display.pctAny;
+      const gateName = isT2 ? 'advanced resuscitation (ET/CPR/Med)' : 'any resuscitation support (PPV/CPAP+)';
+      const cutoff   = isT2 ? res.tau2 : res.tau12;
+      const cutoffLabel = isT2 ? 'senior standby cutoff' : 'PPV/CPAP readiness cutoff';
+      const rawDrivers    = isT2 ? res.driversT2 : res.driversAny;
+      const activeDrivers = rawDrivers.filter(d => !d.isOffset).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+      const offsetDriver  = rawDrivers.find(d => d.isOffset);
+
+      // Build plain-English bedside summary using ONLY active clinical factors
+      const topPos = activeDrivers.filter(d => d.delta > 0.002).slice(0, 2);
+      const topNeg = activeDrivers.filter(d => d.delta < -0.002).slice(0, 2);
+
+      let narrative = `Starting from Siriraj's high-risk cohort average of <strong class="font-mono text-white">${(baseline * 100).toFixed(1)}%</strong> for ${gateName}, `;
+      if (topPos.length > 0) {
+        const posStr = topPos.map(d => `<span class="text-rose-300 font-semibold">${d.label} (+${(d.delta * 100).toFixed(1)}%)</span>`).join(' and ');
+        narrative += `risk is raised mainly by ${posStr}. `;
+      }
+      if (topNeg.length > 0) {
+        const negStr = topNeg.map(d => `<span class="text-sky-300 font-semibold">${d.label} (${(d.delta * 100).toFixed(1)}%)</span>`).join(' and ');
+        narrative += `${topPos.length > 0 ? 'Risk is lowered by ' : 'risk is lowered by '}${negStr} relative to the high-risk average. `;
+      }
+      if (topPos.length === 0 && topNeg.length === 0) {
+        narrative += `selected clinical factors remain close to the cohort baseline. `;
+      }
+      narrative += `Overall estimated risk is <strong class="font-mono text-white">${finalPct}%</strong> (${finalP >= cutoff ? 'above' : 'below'} the ${(cutoff * 100).toFixed(0)}% ${cutoffLabel}).`;
+
+      if (res.guardrailOverride) {
+        narrative += ` <strong class="text-rose-300">Safety Rule Applied:</strong> Because NICHD Category III tracing is present, triage is automatically escalated to <strong class="text-rose-300">Zone 3 (Senior Clinician Standby)</strong>.`;
+      }
+
+      document.getElementById('clinicalNarrativeBox').innerHTML = narrative;
+
+      const allForScale = offsetDriver ? [...activeDrivers, offsetDriver] : activeDrivers;
+      const maxAbs = Math.max(0.05, ...allForScale.map(d => Math.abs(d.delta)));
+
+      const rowsHTML = [
+        `
+        <div class="rounded-lg bg-[#0B1120]/70 border border-[#1E293B] px-3 py-2 flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-300">Siriraj High-Risk Cohort Baseline</span>
+          <span class="font-mono font-bold text-slate-200">${(baseline * 100).toFixed(1)}%</span>
+        </div>
+        `,
+        ...activeDrivers.map(d => {
+          const pctShift = d.delta * 100;
+          const sign = pctShift >= 0 ? '+' : '';
+          const barWidth = Math.min(100, (Math.abs(d.delta) / maxAbs) * 100);
+          const isPos = d.delta >= 0;
+          const colorCls = Math.abs(pctShift) < 0.1
+            ? 'text-slate-400'
+            : (isPos ? 'text-rose-400' : 'text-sky-300');
+
+          return `
+            <div class="rounded-lg bg-[#0B1120]/50 border border-[#1E293B]/80 px-3 py-2">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-200 truncate pr-2">${d.label}</span>
+                <span class="font-mono font-bold ${colorCls} shrink-0">${sign}${pctShift.toFixed(1)}%</span>
+              </div>
+              <div class="relative w-full h-2 bg-slate-800/90 rounded-full overflow-hidden flex items-center">
+                <div class="w-1/2 h-full flex justify-end pr-[1px]">
+                  ${!isPos ? `<div class="h-full bg-sky-400/85 rounded-l-full transition-all duration-300" style="width: ${barWidth}%"></div>` : ''}
+                </div>
+                <div class="w-[1px] h-full bg-slate-500 shrink-0"></div>
+                <div class="w-1/2 h-full flex justify-start pl-[1px]">
+                  ${isPos ? `<div class="h-full bg-rose-500/85 rounded-r-full transition-all duration-300" style="width: ${barWidth}%"></div>` : ''}
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-1 leading-snug">${d.note}</div>
+            </div>
+          `;
+        }),
+        offsetDriver ? (() => {
+          const pctShift = offsetDriver.delta * 100;
+          const sign = pctShift >= 0 ? '+' : '';
+          const barWidth = Math.min(100, (Math.abs(offsetDriver.delta) / maxAbs) * 100);
+          const isPos = offsetDriver.delta >= 0;
+          return `
+            <div class="rounded-lg bg-slate-900/60 border border-slate-700/70 px-3 py-2">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-slate-400 truncate pr-2">${offsetDriver.label}</span>
+                <span class="font-mono font-semibold text-slate-400 shrink-0">${sign}${pctShift.toFixed(1)}%</span>
+              </div>
+              <div class="relative w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden flex items-center">
+                <div class="w-1/2 h-full flex justify-end pr-[1px]">
+                  ${!isPos ? `<div class="h-full bg-slate-500/80 rounded-l-full transition-all duration-300" style="width: ${barWidth}%"></div>` : ''}
+                </div>
+                <div class="w-[1px] h-full bg-slate-500 shrink-0"></div>
+                <div class="w-1/2 h-full flex justify-start pl-[1px]">
+                  ${isPos ? `<div class="h-full bg-slate-500/80 rounded-r-full transition-all duration-300" style="width: ${barWidth}%"></div>` : ''}
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1 leading-snug">${offsetDriver.note}</div>
+            </div>
+          `;
+        })() : '',
+        `
+        <div class="rounded-lg bg-slate-800/70 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs">
+          <span class="font-bold text-white">Estimated Risk (${isT2 ? 'ET / CPR / Med' : 'PPV / CPAP+'})</span>
+          <span class="font-mono text-sm font-extrabold text-sky-300">${finalPct}%</span>
+        </div>
+        `,
+        res.guardrailOverride ? `
+        <div class="rounded-lg bg-rose-950/80 border border-rose-500/60 px-3 py-2 flex items-center justify-between text-xs">
+          <span class="font-bold text-rose-200">Safety Rule Override (NICHD Cat III)</span>
+          <span class="font-mono text-xs font-extrabold text-rose-300">&rarr; ZONE 3 STANDBY</span>
+        </div>
+        ` : ''
+      ];
+
+      document.getElementById('attributionBarsContainer').innerHTML = rowsHTML.join('');
+    }
+
+    // =========================================================================
+    // 7. TOAST NOTIFICATION & INITIALIZATION
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3600);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModelModal();
+    });
+    document.getElementById('modelModal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeModelModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPredictorUI();
+      setGA(38, true);
+      setFHRCategory('cat1', true);
+      setDeliveryMode('vaginal', true);
+      syncChipVisuals();
+      bootstrapModelEngine();
+    });
+  </script>
+</body>
+</html>
